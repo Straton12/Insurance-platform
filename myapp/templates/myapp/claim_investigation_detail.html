@@ -1,0 +1,665 @@
+{% extends "base.html" %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block extra_head %}
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+:root {
+    --primary: #E30613;
+    --primary-dark: #B0000B;
+    --primary-light: #FDEEEF;
+    --accent: #1E3A8A;
+    --accent-dark: #0F1F4D;
+    --accent-light: #F0F4FE;
+    --secondary: #3498db;
+    --success: #27ae60;
+    --warning: #f39c12;
+    --danger: #e74c3c;
+    --light: #f8f9fa;
+    --sidebar-bg: #ffffff;
+    --sidebar-hover-bg: #f5f7ff;
+    --sidebar-border: #e2e8f0;
+    --text-main: #1a202c;
+    --text-muted: #4a5568;
+    --text-light: #f8fafc;
+    --border-radius: 10px;
+    --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    --card-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
+}
+
+body {
+    background: linear-gradient(135deg, #f8fbff 0%, #f0f5ff 100%);
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.9rem;
+}
+
+.container-fluid {
+    max-width: 1400px;
+    padding: 1rem;
+}
+
+.hero-section {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    padding: 1.5rem;
+    border-radius: var(--border-radius);
+    margin-bottom: 1.5rem;
+    box-shadow: var(--box-shadow);
+}
+
+.hero-section h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.card {
+    border: none;
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    margin-bottom: 1rem;
+    transition: transform 0.2s ease;
+    background: white;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+.card-header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    border: none;
+    padding: 1rem 1.25rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-radius: var(--border-radius) var(--border-radius) 0 0 !important;
+}
+
+.card-body {
+    padding: 1.25rem;
+}
+
+.detail-section {
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    background: var(--light);
+    border-radius: var(--border-radius);
+    border-left: 4px solid var(--accent);
+}
+
+.detail-section h6 {
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+}
+
+.detail-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.detail-item {
+    display: flex;
+    justify-content: space-between;
+}
+
+.detail-label {
+    font-weight: 600;
+    color: var(--text-muted);
+    min-width: 120px;
+}
+
+.detail-value {
+    color: var(--text-main);
+    text-align: right;
+}
+
+.fraud-reason-item {
+    background: var(--primary-light);
+    border: 1px solid var(--primary);
+    border-radius: var(--border-radius);
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+}
+
+.fraud-reason-item i {
+    color: var(--primary);
+    margin-right: 0.5rem;
+}
+
+.audit-trail {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--border-radius);
+    padding: 1rem;
+}
+
+.audit-item {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--sidebar-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.audit-item:last-child {
+    border-bottom: none;
+}
+
+.audit-action {
+    font-weight: 600;
+    color: var(--primary);
+    flex: 1;
+}
+
+.audit-meta {
+    text-align: right;
+    flex: 1;
+}
+
+.audit-user {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.audit-time {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+.audit-notes {
+    flex: 2;
+    padding: 0 1rem;
+    color: var(--text-main);
+    font-size: 0.85rem;
+}
+
+.status-badge {
+    padding: 0.3rem 0.6rem;
+    border-radius: 15px;
+    font-weight: 600;
+    font-size: 0.75rem;
+}
+
+.status-pending { background: #fff3cd; color: #856404; }
+.status-under-review { background: #cce7ff; color: #004085; }
+.status-approved { background: #d4edda; color: #155724; }
+.status-rejected { background: #f8d7da; color: #721c24; }
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    border: none;
+    padding: 0.75rem 1.5rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+    border-radius: var(--border-radius);
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(227, 6, 19, 0.3);
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+}
+
+.btn-success {
+    background: var(--success);
+    border: none;
+    padding: 0.75rem 1.5rem;
+    font-size: 0.9rem;
+    border-radius: var(--border-radius);
+    transition: all 0.3s ease;
+}
+
+.btn-success:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+}
+
+.btn-danger {
+    background: var(--danger);
+    border: none;
+    padding: 0.75rem 1.5rem;
+    font-size: 0.9rem;
+    border-radius: var(--border-radius);
+    transition: all 0.3s ease;
+}
+
+.btn-danger:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(231, 76, 60, 0.3);
+}
+
+.alert {
+    font-size: 0.85rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: var(--border-radius);
+    border: none;
+}
+
+.alert-danger {
+    background: var(--primary-light);
+    color: var(--primary);
+    border-left: 4px solid var(--primary);
+}
+
+.alert-success {
+    background: #eafaf1;
+    color: var(--success);
+    border-left: 4px solid var(--success);
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 768px) {
+    .container-fluid {
+        padding: 0.5rem;
+    }
+    
+    .detail-row {
+        grid-template-columns: 1fr;
+    }
+    
+    .audit-item {
+        flex-direction: column;
+        text-align: left;
+    }
+    
+    .audit-meta {
+        text-align: left;
+        margin-top: 0.5rem;
+    }
+    
+    .audit-notes {
+        padding: 0.5rem 0;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="hero-section">
+        <div class="d-flex align-items-center justify-content-between">
+            <div>
+                <h1><i class="fas fa-search me-2"></i>Claim Investigation</h1>
+                <p class="lead mb-0">Detailed analysis and investigation for claim: <strong>{{ claim.admit_id }}</strong></p>
+            </div>
+            <div class="text-end">
+                <div class="badge bg-light text-dark fs-6">Investigator: {{ investigator }}</div>
+                <div class="badge bg-warning text-white mt-1">{{ claim.fraud_status|title }}</div>
+            </div>
+        </div>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <strong>Error:</strong> {{ error }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <!-- Left Column - Claim Details -->
+        <div class="col-md-8">
+            <!-- Claim Information -->
+            <div class="card fade-in">
+                <div class="card-header">
+                    <i class="fas fa-info-circle me-2"></i> Claim Information
+                </div>
+                <div class="card-body">
+                    <div class="detail-section">
+                        <h6><i class="fas fa-id-card me-2"></i> Basic Information</h6>
+                        <div class="detail-row">
+                            <div class="detail-item">
+                                <span class="detail-label">Claim ID:</span>
+                                <span class="detail-value fw-bold text-primary">{{ claim.admit_id }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Member ID:</span>
+                                <span class="detail-value">{{ claim.pol_id|default:"N/A" }}</span>
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-item">
+                                <span class="detail-label">Provider:</span>
+                                <span class="detail-value">{{ claim.prov_name|default:"N/A" }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Service Date:</span>
+                                <span class="detail-value">{{ claim.claim_prov_date|default:"N/A" }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="detail-section">
+                        <h6><i class="fas fa-stethoscope me-2"></i> Medical Information</h6>
+                        <div class="detail-row">
+                            <div class="detail-item">
+                                <span class="detail-label">Service Code:</span>
+                                <span class="detail-value"><code>{{ claim.service_code|default:"N/A" }}</code></span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">ICD-10 Code:</span>
+                                <span class="detail-value"><code>{{ claim.icd10_code|default:"N/A" }}</code></span>
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-item">
+                                <span class="detail-label">Ailment:</span>
+                                <span class="detail-value">{{ claim.ailment|default:"N/A" }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Benefit:</span>
+                                <span class="detail-value">{{ claim.benefit|default:"N/A" }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="detail-section">
+                        <h6><i class="fas fa-money-bill-wave me-2"></i> Financial Information</h6>
+                        <div class="detail-row">
+                            <div class="detail-item">
+                                <span class="detail-label">Amount:</span>
+                                <span class="detail-value fw-bold text-success">KES {{ claim.amount|default:0|floatformat:2 }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Quantity:</span>
+                                <span class="detail-value">{{ claim.quantity|default:"1" }}</span>
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-item">
+                                <span class="detail-label">Fraud Score:</span>
+                                <span class="detail-value fw-bold {% if claim.fraud_score > 0.7 %}text-danger{% elif claim.fraud_score > 0.5 %}text-warning{% else %}text-info{% endif %}">
+                                    {{ claim.fraud_score|default:0|floatformat:3 }}
+                                </span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Current Status:</span>
+                                <span class="detail-value">
+                                    <span class="status-badge status-{{ claim.fraud_status }}">
+                                        {{ claim.fraud_status|upper|replace:"_, " }}
+                                    </span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fraud Reasons -->
+            <div class="card fade-in">
+                <div class="card-header">
+                    <i class="fas fa-flag me-2"></i> Fraud Detection Reasons
+                </div>
+                <div class="card-body">
+                    {% if fraud_reasons %}
+                        {% for reason in fraud_reasons %}
+                        <div class="fraud-reason-item">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span>{{ reason }}</span>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center text-muted py-3">
+                            <i class="fas fa-check-circle fa-2x mb-2"></i>
+                            <p>No specific fraud indicators detected</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column - Investigation Actions -->
+        <div class="col-md-4">
+            <!-- Investigation Status -->
+            <div class="card fade-in">
+                <div class="card-header">
+                    <i class="fas fa-clipboard-check me-2"></i> Investigation Status
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <span class="status-badge status-{{ claim.fraud_status }} mb-2 d-inline-block">
+                            {{ claim.fraud_status|upper|replace:"_, " }}
+                        </span>
+                        
+                        {% if claim.reviewed_by %}
+                        <div class="mt-2">
+                            <small class="text-muted">Reviewed by:</small>
+                            <div class="fw-bold">{{ claim.reviewed_by.get_full_name|default:claim.reviewed_by.username }}</div>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- In the Investigation Status section -->
+                        {% if claim.reviewed_at %}
+                        <div class="mt-1">
+                            <small class="text-muted">On:</small>
+                            <div>
+                                {{ claim.reviewed_at|date:"M d, Y" }}
+                                {% if claim.reviewed_at|date:"H:i" != "00:00" %}
+                                    {{ claim.reviewed_at|date:"H:i" }}
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if claim.fraud_status != 'approved' and claim.fraud_status != 'rejected' %}
+                    <!-- Investigation Form -->
+                    <div class="investigation-form">
+                        <h6 class="border-bottom pb-2">Final Determination</h6>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Fraud Determination:</label>
+                            <select class="form-select" id="fraudFlagSelect">
+                                <option value="">-- Select determination --</option>
+                                <option value="1">1 - Confirmed Fraud</option>
+                                <option value="0">0 - Not Fraud</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Investigation Notes:</label>
+                            <textarea class="form-control" id="reviewNotes" rows="4" placeholder="Enter detailed investigation findings, evidence, and reasoning..."></textarea>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-danger" onclick="updateInvestigationStatus(1)">
+                                <i class="fas fa-times-circle me-2"></i> Mark as Fraud
+                            </button>
+                            <button type="button" class="btn btn-success" onclick="updateInvestigationStatus(0)">
+                                <i class="fas fa-check-circle me-2"></i> Mark as Not Fraud
+                            </button>
+                        </div>
+                    </div>
+                    {% else %}
+                    <!-- Already Reviewed -->
+                    <div class="alert {% if claim.fraud_flag %}alert-danger{% else %}alert-success{% endif %}">
+                        <i class="fas {% if claim.fraud_flag %}fa-exclamation-triangle{% else %}fa-check-circle{% endif %} me-2"></i>
+                        This claim has been <strong>{% if claim.fraud_flag %}confirmed as FRAUD{% else %}marked as NOT FRAUD{% endif %}</strong>.
+                        
+                        {% if claim.review_notes %}
+                        <div class="mt-2">
+                            <strong>Investigation Notes:</strong>
+                            <p class="mb-0 mt-1">{{ claim.review_notes }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'fraud_investigation_dashboard' %}" class="btn btn-primary">
+                            <i class="fas fa-arrow-left me-2"></i> Back to Dashboard
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Audit Trail -->
+            <div class="card fade-in">
+                <div class="card-header">
+                    <i class="fas fa-history me-2"></i> Audit Trail
+                </div>
+                <div class="card-body p-0">
+                    <div class="audit-trail">
+                        {% for audit in audit_trail %}
+                        <div class="audit-item">
+                            <div class="audit-action">{{ audit.action|replace:"_, "|title }}</div>
+                            <div class="audit-notes">{{ audit.notes }}</div>
+                            <div class="audit-meta">
+                                <div class="audit-user">{{ audit.user }}</div>
+                                <div class="audit-time">
+                                    {% if audit.timestamp %}
+                                        {{ audit.timestamp|date:"M d, Y" }}
+                                        {% if audit.timestamp|date:"H:i" != "00:00" %}
+                                            {{ audit.timestamp|date:"H:i" }}
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="text-center text-muted py-3">
+                            <i class="fas fa-info-circle me-2"></i>
+                            No audit trail available
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function updateInvestigationStatus(fraudFlag) {
+    const fraudFlagSelect = document.getElementById('fraudFlagSelect');
+    const reviewNotes = document.getElementById('reviewNotes').value;
+    
+    // Validate selection
+    if (fraudFlagSelect && fraudFlagSelect.value === '') {
+        showNotification('error', 'Please select a fraud determination from the dropdown');
+        fraudFlagSelect.focus();
+        return;
+    }
+    
+    const action = fraudFlag == 1 ? 'mark as FRAUD' : 'mark as NOT FRAUD';
+    if (!confirm(`Are you sure you want to ${action} for claim {{ claim.admit_id }}? This action cannot be undone.`)) {
+        return;
+    }
+    
+    // Show loading state
+    const buttons = document.querySelectorAll('.btn');
+    buttons.forEach(btn => btn.disabled = true);
+    
+    // Send AJAX request
+    fetch('{% url "update_investigation_status" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken'),
+        },
+        body: JSON.stringify({
+            claim_id: '{{ claim.admit_id }}',
+            fraud_flag: fraudFlag,
+            review_notes: reviewNotes
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('success', data.message);
+            // Reload page after a delay to show the updated status
+            setTimeout(() => {
+                window.location.reload();
+            }, 2000);
+        } else {
+            showNotification('error', data.error);
+            // Re-enable buttons
+            buttons.forEach(btn => btn.disabled = false);
+        }
+    })
+    .catch(error => {
+        showNotification('error', 'Network error: ' + error.message);
+        // Re-enable buttons
+        buttons.forEach(btn => btn.disabled = false);
+    });
+}
+
+function showNotification(type, message) {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    notification.style.cssText = 'top: 20px; right: 20px; z-index: 10000; min-width: 300px;';
+    notification.innerHTML = `
+        <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-triangle'} me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    // Auto remove after 5 seconds
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.parentNode.removeChild(notification);
+        }
+    }, 5000);
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Update fraud flag select when buttons are clicked
+document.getElementById('fraudFlagSelect').addEventListener('change', function() {
+    const value = this.value;
+    // You can add any additional logic here if needed
+});
+
+// Add some interactive features
+document.addEventListener('DOMContentLoaded', function() {
+    // Add click handlers for audit items to show more details
+    const auditItems = document.querySelectorAll('.audit-item');
+    auditItems.forEach(item => {
+        item.addEventListener('click', function() {
+            this.classList.toggle('bg-light');
+        });
+    });
+});
+</script>
+{% endblock %}

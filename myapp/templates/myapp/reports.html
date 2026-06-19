@@ -1,0 +1,361 @@
+{% extends 'myapp/base.html' %}
+{% load humanize %}
+{% block title %}Reports Dashboard{% endblock %}
+
+{% block head %}
+{{ block.super }}
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<style>
+.debug-panel {
+    background: #fff3cd;
+    border: 1px solid #ffeaa7;
+    border-radius: 8px;
+    padding: 15px;
+    margin: 15px 0;
+    font-family: monospace;
+    font-size: 12px;
+}
+.debug-success {
+    background: #d1edff;
+    border: 1px solid #bee5eb;
+    color: #0c5460;
+}
+.debug-error {
+    background: #f8d7da;
+    border: 1px solid #f5c6cb;
+    color: #721c24;
+}
+.debug-warning {
+    background: #fff3cd;
+    border: 1px solid #ffeaa7;
+    color: #856404;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 1400px; margin: 0 auto; padding: 2rem;">
+
+<!-- View Type Indicator -->
+{% if simple_view %}
+<div class="debug-panel debug-warning">
+    <h3 style="margin-top: 0; color: #856404;">
+        <i class="fas fa-exclamation-triangle"></i> SIMPLE VIEW MODE
+    </h3>
+    <div>Using simple fallback view that shows ALL reports without filtering.</div>
+</div>
+{% endif %}
+
+
+
+<!-- Main Header -->
+<div style="background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); border-radius: 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08); border: 1px solid rgba(255, 255, 255, 0.4); padding: 2rem; margin-bottom: 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 0.8rem; border-bottom: 2px solid rgba(227, 6, 19, 0.15);">
+        <h1 style="font-size: 1.8rem; font-weight: 700; color: #1e3a8a; display: flex; align-items: center; gap: 0.8rem;">
+            <i style="color: #e30613; font-size: 1.5rem;" class="fas fa-file-pdf"></i>
+            Reports Dashboard
+        </h1>
+        <div style="display: flex; gap: 1rem; align-items: center;">
+            <span style="background: #e30613; color: white; padding: 0.35em 0.75em; border-radius: 20px; font-size: 0.9rem;">
+                Total Reports: {{ saved_reports|length|default:"0" }}
+            </span>
+        </div>
+    </div>
+    
+    <p style="color: #6c757d; margin-bottom: 0;">
+        Manage and download your generated reports. All reports are stored securely and can be downloaded for offline analysis.
+    </p>
+</div>
+
+<!-- Reports List Section -->
+<div style="background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); border-radius: 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08); border: 1px solid rgba(255, 255, 255, 0.4); padding: 2rem;">
+
+    <!-- Debug: Check what reports are available -->
+    <div class="debug-panel">
+        <h4 style="margin-top: 0; color: #856404;">REPORTS DATA DEBUG</h4>
+        <div><strong>saved_reports length:</strong> {{ saved_reports|length }}</div>
+        <div><strong>all_reports length:</strong> {{ all_reports|length|default:"N/A" }}</div>
+        <div><strong>reports length:</strong> {{ reports|length|default:"N/A" }}</div>
+        <div><strong>Template Variable Test:</strong> 
+            {% if saved_reports %}
+                ✅ saved_reports WORKS ({{ saved_reports|length }} items)
+            {% else %}
+                ❌ saved_reports EMPTY
+            {% endif %}
+        </div>
+        
+        {% if saved_reports %}
+            <div style="margin-top: 10px;"><strong>First 3 reports:</strong></div>
+            {% for report in saved_reports|slice:":3" %}
+            <div style="margin-left: 20px;">
+                ID: {{ report.id }}, Title: "{{ report.title }}", Owner: {{ report.generated_by.username }}
+            </div>
+            {% endfor %}
+        {% else %}
+            <div style="color: #dc3545;">NO REPORTS FOUND IN saved_reports</div>
+            <div style="margin-top: 10px;"><strong>Troubleshooting:</strong></div>
+            <div>• Check if context is being passed correctly</div>
+            <div>• Verify the view is using the right template</div>
+            <div>• Check server console for errors</div>
+        {% endif %}
+    </div>
+
+    {% if saved_reports %}
+    <div style="display: grid; gap: 1.5rem;">
+        {% for report in saved_reports %}
+        <div style="background: rgba(255, 255, 255, 0.9); border-radius: 12px; padding: 1.5rem; border: 1px solid rgba(0, 0, 0, 0.08); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04); transition: all 0.3s ease;"
+             onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)';"
+             onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 8px rgba(0,0,0,0.04)';">
+            
+            <div style="display: flex; justify-content; space-between; align-items: flex-start; margin-bottom: 1rem;">
+                <div style="flex: 1;">
+                    <h3 style="font-size: 1.2rem; font-weight: 600; color: #1e3a8a; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="fas fa-file-pdf" style="color: #e30613;"></i>
+                        {{ report.title }}
+                    </h3>
+                    <p style="color: #6c757d; margin-bottom: 0.8rem; font-size: 0.9rem;">
+                        {{ report.description }}
+                    </p>
+                    <div style="display: flex; gap: 1.5rem; font-size: 0.85rem; color: #868e96;">
+                        <span><i class="fas fa-user"></i> Generated by: {{ report.generated_by.username }}</span>
+                        <span><i class="fas fa-calendar"></i> {{ report.generated_at|date:"M d, Y H:i" }}</span>
+                        <span><i class="fas fa-tag"></i> Source: {{ report.page_source }}</span>
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: 0.8rem; align-items: center;">
+                    <!-- Debug download button -->
+                    <button onclick="debugDownloadReport({{ report.id }}, '{{ report.title }}', '{{ report.generated_by.username }}')" 
+                            style="background: linear-gradient(135deg, #1e3a8a, #0f1f4d); color: white; border: none; border-radius: 8px; padding: 0.6em 1.2em; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; transition: all 0.2s ease;">
+                        <i class="fas fa-download"></i> Download
+                    </button>
+                    
+                    <button onclick="debugDeleteReport({{ report.id }}, '{{ report.title }}')" 
+                            style="background: linear-gradient(135deg, #dc3545, #c82333); color: white; border: none; border-radius: 8px; padding: 0.6em 1.2em; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; transition: all 0.2s ease;">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Debug info for each report -->
+            <div style="background: #f8f9fa; border-radius: 6px; padding: 0.8rem; margin-top: 1rem; border-left: 3px solid #6c757d;">
+                <div style="font-size: 0.8rem; color: #495057; font-family: monospace;">
+                    <strong>DEBUG:</strong> 
+                    Report ID: {{ report.id }} | 
+                    Owner ID: {{ report.generated_by.id }} | 
+                    Current User ID: {{ user.id }} | 
+                    Match: {% if report.generated_by.id == user.id %}YES{% else %}NO{% endif %} |
+                    File: {{ report.pdf_file.name|default:"No file" }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <!-- Empty State with Debug Info -->
+    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem 2rem; text-align: center; background: rgba(240, 244, 254, 0.5); border-radius: 16px; border: 2px dashed rgba(30, 58, 138, 0.2);">
+        <i style="font-size: 4rem; color: rgba(30, 58, 138, 0.3); margin-bottom: 1.5rem;" class="fas fa-file-pdf"></i>
+        <h3 style="font-size: 1.5rem; color: #4a5568; margin-bottom: 1rem;">No Reports Found</h3>
+        <p style="color: #718096; max-width: 600px; margin: 0 auto 2rem;">
+            You haven't generated any reports yet. Go to the Claims Upload page to analyze data and generate your first report.
+        </p>
+        
+        <!-- Debug empty state -->
+        <div class="debug-panel debug-error" style="max-width: 500px;">
+            <h4 style="margin-top: 0;">DEBUG: WHY NO REPORTS?</h4>
+            <div>• Check if reports exist in database</div>
+            <div>• Verify user permissions</div>
+            <div>• Check template variable names</div>
+            <div>• Review server console for errors</div>
+            <div style="margin-top: 10px;"><strong>Possible Issues:</strong></div>
+            <div>• Database connection problem</div>
+            <div>• User authentication issue</div>
+            <div>• Template variable name mismatch</div>
+            <div>• Report generation failed</div>
+        </div>
+        
+        <div style="display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap; justify-content: center;">
+            <a href="{% url 'home' %}" 
+               style="background: linear-gradient(135deg, #e30613, #b0000b); color: #fff; border: none; border-radius: 12px; padding: 1em 2em; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 0.8rem;">
+                <i class="fas fa-arrow-left"></i> Back to Claims Upload
+            </a>
+            
+            <!-- REMOVED THE BROKEN SIMPLE VIEW BUTTON -->
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+
+
+</div>
+
+<script>
+// Debug function for download
+function debugDownloadReport(reportId, title, owner) {
+    console.log(`[DEBUG] Download clicked:`, {
+        reportId: reportId,
+        title: title,
+        owner: owner,
+        currentUser: '{{ user.username }}'
+    });
+    
+    // Show debug info
+    alert(`Download Debug:\nReport ID: ${reportId}\nTitle: ${title}\nOwner: ${owner}\nCurrent User: {{ user.username }}`);
+    
+    // Proceed with download
+    window.location.href = `/download-report/${reportId}/`;
+}
+
+// Debug function for delete
+function debugDeleteReport(reportId, title) {
+    console.log(`[DEBUG] Delete clicked:`, {
+        reportId: reportId,
+        title: title,
+        currentUser: '{{ user.username }}'
+    });
+    
+    if (confirm(`DEBUG: Delete report "${title}"?\n\nReport ID: ${reportId}\nCurrent User: {{ user.username }}`)) {
+        fetch(`/delete-report/${reportId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            console.log('[DEBUG] Delete response:', data);
+            if (data.success) {
+                alert('DEBUG: Report deleted successfully! Page will reload.');
+                location.reload();
+            } else {
+                alert('DEBUG: Delete failed: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('[DEBUG] Delete error:', error);
+            alert('DEBUG: Network error during delete');
+        });
+    }
+}
+
+// Test database connection
+function testDatabaseConnection() {
+    console.log('[DEBUG] Testing database connection...');
+    fetch('{% url "debug_reports" %}')
+        .then(response => response.json())
+        .then(data => {
+            console.log('[DEBUG] DB Test Result:', data);
+            let message = `Database Connection Test:\n\n`;
+            message += `Total Reports: ${data.total_reports}\n`;
+            message += `User Reports (by object): ${data.user_reports_by_object}\n`;
+            message += `User Reports (by ID): ${data.user_reports_by_id}\n`;
+            message += `User Reports (by username): ${data.user_reports_by_username}\n`;
+            message += `Current User: ${data.current_user} (ID: ${data.current_user_id})\n\n`;
+            
+            if (data.reports && data.reports.length > 0) {
+                message += `Sample Reports:\n`;
+                data.reports.slice(0, 3).forEach(report => {
+                    message += `- ID ${report.id}: "${report.title}" (Owner: ${report.generated_by_username})\n`;
+                });
+            }
+            
+            alert(message);
+        })
+        .catch(error => {
+            console.error('[DEBUG] DB Test Error:', error);
+            alert('DEBUG: DB test failed - check console for details');
+        });
+}
+
+// Check all reports
+function checkAllReports() {
+    console.log('[DEBUG] Checking all reports...');
+    fetch('{% url "debug_reports_detailed" %}')
+        .then(response => response.json())
+        .then(data => {
+            console.log('[DEBUG] All Reports:', data);
+            let message = `All Reports Check:\n\n`;
+            message += `Total Reports: ${data.total_reports}\n\n`;
+            
+            if (data.debug_info && data.debug_info.length > 0) {
+                data.debug_info.forEach(report => {
+                    message += `Report ID: ${report.id}\n`;
+                    message += `  Title: "${report.title}"\n`;
+                    message += `  Owner: ${report.owner} (ID: ${report.owner_id})\n`;
+                    message += `  Current User: ${report.current_user} (ID: ${report.current_user_id})\n`;
+                    message += `  Owner Match: ${report.match_owner ? 'YES' : 'NO'}\n`;
+                    message += `  File Exists: ${report.file_exists ? 'YES' : 'NO'}\n`;
+                    message += `  File Path: ${report.file_path}\n`;
+                    message += `  ---\n`;
+                });
+            } else {
+                message += `No reports found in database.\n`;
+                message += `Possible issues:\n`;
+                message += `- Database connection problem\n`;
+                message += `- No reports generated yet\n`;
+                message += `- User authentication issue\n`;
+            }
+            
+            alert(message);
+        })
+        .catch(error => {
+            console.error('[DEBUG] Check Reports Error:', error);
+            alert('DEBUG: Check reports failed - check console for details');
+        });
+}
+
+// Force reload with cache busting
+function forceReload() {
+    console.log('[DEBUG] Force reloading page...');
+    window.location.href = window.location.href + '?debug=' + new Date().getTime();
+}
+
+// CSRF token helper
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Log template rendering
+console.log('[DEBUG] Reports template rendered');
+console.log('[DEBUG] saved_reports count:', {{ saved_reports|length|default:"0" }});
+console.log('[DEBUG] Current user:', '{{ user.username }}');
+console.log('[DEBUG] Template variables available:', {
+    saved_reports: {{ saved_reports|length|default:"0" }},
+    all_reports: {{ all_reports|length|default:"0" }},
+    reports: {{ reports|length|default:"0" }},
+    user: '{{ user.username }}'
+});
+
+// Check if we have any reports data
+document.addEventListener('DOMContentLoaded', function() {
+    const debugPanel = document.querySelector('.debug-panel');
+    if (debugPanel) {
+        console.log('[DEBUG] Debug panel found in DOM');
+    }
+    
+    const reportElements = document.querySelectorAll('[style*="background: rgba(255, 255, 255, 0.9)"]');
+    console.log(`[DEBUG] Found ${reportElements.length} report elements in DOM`);
+    
+    // Auto-test if no reports found
+    if ({{ saved_reports|length|default:"0" }} === 0) {
+        console.log('[DEBUG] No reports found, running auto-diagnostic...');
+        setTimeout(() => {
+            testDatabaseConnection();
+        }, 1000);
+    }
+});
+</script>
+{% endblock %}

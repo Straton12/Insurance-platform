@@ -1,0 +1,611 @@
+{% extends "base1.html" %}
+{% load humanize %}
+
+{% block title %}Forecasted Volume - Safaricom Portal{% endblock %}
+
+{% block head %}
+{{ block.super }}
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+{% endblock %}
+
+{% block content %}
+<div class="forecast-container">
+    <!-- Header -->
+    <div class="forecast-header">
+        <h1><i class="fas fa-chart-line"></i> Forecasted Claims Volume</h1>
+        <p>Predictive analysis of future claims based on historical patterns</p>
+    </div>
+
+    {% if error %}
+        <div class="error-message">
+            <i class="fas fa-exclamation-circle"></i> {{ error }}
+        </div>
+    {% endif %}
+    
+    <!-- Filter Controls -->
+    <div class="card filter-card">
+        <div class="card-header">
+            <h3><i class="fas fa-filter"></i> Filter Options</h3>
+        </div>
+        <div class="card-body">
+            <form method="GET" id="forecast-filter-form">
+                <div class="filter-grid">
+                    <div class="filter-group">
+                        <label>Time Period</label>
+                        <select id="time-period" name="time_period" class="searchable-select">
+                            <option value="all" {% if selected_time_period == 'all' %}selected{% endif %}>All Time</option>
+                            <option value="3m" {% if selected_time_period == '3m' %}selected{% endif %}>Last 3 Months</option>
+                            <option value="6m" {% if selected_time_period == '6m' %}selected{% endif %}>Last 6 Months</option>
+                            <option value="12m" {% if selected_time_period == '12m' %}selected{% endif %}>Last 12 Months</option>
+                            <option value="24m" {% if selected_time_period == '24m' %}selected{% endif %}>Last 24 Months</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label>Benefit Type</label>
+                        <select id="benefit-type" name="benefit_type" class="searchable-select">
+                            <option value="all" {% if selected_benefit_type == 'all' %}selected{% endif %}>All Benefit Types</option>
+                            {% for benefit in benefit_types %}
+                                <option value="{{ benefit }}" {% if selected_benefit_type == benefit %}selected{% endif %}>{{ benefit }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label>Provider</label>
+                        <select id="provider" name="provider" class="searchable-select">
+                            <option value="all" {% if selected_provider == 'all' %}selected{% endif %}>All Providers</option>
+                            {% for prov in providers %}
+                                <option value="{{ prov }}" {% if selected_provider == prov %}selected{% endif %}>{{ prov }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label>Forecast Period</label>
+                        <select id="forecast-months" name="forecast_months">
+                            {% for months in forecast_horizon_options %}
+                                <option value="{{ months }}" {% if selected_forecast_months == months %}selected{% endif %}>{{ months }} Months</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group filter-button">
+                        <button type="submit"><i class="fas fa-sync-alt"></i> Apply Filters</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p>Generating forecast...</p>
+    </div>
+
+    <!-- Key Forecast Metrics -->
+    {% if forecast_summary %}
+    <div class="forecast-summary">
+        <div class="summary-card">
+            <div class="summary-icon"><i class="fas fa-chart-line"></i></div>
+            <div class="summary-content">
+                <div class="summary-value">KES {{ forecast_summary.next_month|floatformat:0|intcomma }}</div>
+                <div class="summary-label">Next Month Forecast</div>
+            </div>
+        </div>
+        
+        <div class="summary-card">
+            <div class="summary-icon"><i class="fas fa-percentage"></i></div>
+            <div class="summary-content">
+                <div class="summary-value {% if forecast_summary.growth >= 0 %}positive{% else %}negative{% endif %}">
+                    {{ forecast_summary.growth|floatformat:1 }}%
+                </div>
+                <div class="summary-label">Expected Growth</div>
+            </div>
+        </div>
+        
+        <div class="summary-card">
+            <div class="summary-icon"><i class="fas fa-bullseye"></i></div>
+            <div class="summary-content">
+                <div class="summary-value">{{ forecast_summary.accuracy|floatformat:1 }}%</div>
+                <div class="summary-label">Model Confidence</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Main Forecast Chart -->
+    <div class="card main-chart-card">
+        <div class="card-header">
+            <h3><i class="fas fa-project-diagram"></i> Monthly Claims Volume Forecast ({{ selected_forecast_months }} Months)</h3>
+        </div>
+        <div class="card-body">
+            {% if visualizations.forecast_volume %}
+                {{ visualizations.forecast_volume|safe }}
+                <div class="chart-explanation">
+                    <p><strong>Chart Interpretation:</strong> This chart shows historical claims data (green line) and future forecasts (orange dashed line). The shaded area represents the confidence interval where actual values are likely to fall. The vertical line marks the start of the forecast period.</p>
+                </div>
+            {% else %}
+                <div class="no-data-message">
+                    <i class="fas fa-chart-line"></i>
+                    <h4>Forecast Data Loading...</h4>
+                    <p>Apply filters to generate forecast</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Historical Data Chart -->
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3><i class="fas fa-database"></i> Historical Monthly Data</h3>
+        </div>
+        <div class="card-body">
+            {% if visualizations.raw_monthly_data %}
+                {{ visualizations.raw_monthly_data|safe }}
+                <div class="chart-explanation">
+                    <p><strong>Chart Interpretation:</strong> This chart displays the actual historical claims data used to generate the forecast. It helps identify patterns, trends, and seasonal variations in claims volume over time.</p>
+                </div>
+            {% else %}
+                <div class="no-data-message">
+                    <i class="fas fa-database"></i>
+                    <p>No historical data available</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Detailed Forecast Table -->
+    {% if forecast_details %}
+    <div class="card forecast-table-card">
+        <div class="card-header">
+            <h3><i class="fas fa-table"></i> Detailed Forecast Breakdown</h3>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table class="forecast-table">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Forecasted Amount (KES)</th>
+                            <th>Growth Rate</th>
+                            <th>Confidence Range</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in forecast_details %}
+                        <tr>
+                            <td>{{ item.month }}</td>
+                            <td class="amount">KES {{ item.amount|floatformat:0|intcomma }}</td>
+                            <td class="growth {% if item.growth >= 0 %}positive{% else %}negative{% endif %}">
+                                {{ item.growth|floatformat:1 }}%
+                            </td>
+                            <td class="confidence">
+                                KES {{ item.lower|floatformat:0|intcomma }} - KES {{ item.upper|floatformat:0|intcomma }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Model Performance Metrics -->
+    <div class="metrics-section">
+        <h3>Model Performance Metrics</h3>
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-icon"><i class="fas fa-crosshairs"></i></div>
+                <div class="metric-content">
+                    <div class="metric-value">{{ forecast_accuracy }}%</div>
+                    <div class="metric-label">Accuracy</div>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-icon"><i class="fas fa-chart-bar"></i></div>
+                <div class="metric-content">
+                    <div class="metric-value">{{ forecast_r2 }}</div>
+                    <div class="metric-label">R-Squared</div>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-icon"><i class="fas fa-ruler"></i></div>
+                <div class="metric-content">
+                    <div class="metric-value">KES {{ forecast_mae|intcomma }}</div>
+                    <div class="metric-label">Mean Absolute Error</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.forecast-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+    font-family: 'Inter', sans-serif;
+    background: #f8fdf9;
+    min-height: 100vh;
+}
+
+.forecast-header {
+    text-align: center;
+    margin-bottom: 2rem;
+    padding: 2rem;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(27, 182, 79, 0.1);
+}
+
+.forecast-header h1 {
+    color: #1BB64F;
+    font-size: 2.2rem;
+    margin-bottom: 0.5rem;
+}
+
+.forecast-header p {
+    color: #666;
+    font-size: 1.1rem;
+    margin: 0;
+}
+
+.card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    margin-bottom: 2rem;
+    border: 1px solid #e8f5e9;
+}
+
+.card-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid #f1f8e9;
+    background: #f8fff8;
+    border-radius: 12px 12px 0 0;
+}
+
+.card-header h3 {
+    margin: 0;
+    color: #2e7d32;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.2rem;
+}
+
+.card-body {
+    padding: 1.5rem;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.filter-group label {
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: block;
+    color: #455a64;
+}
+
+.filter-group select {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    transition: border-color 0.3s ease;
+}
+
+.filter-group select:focus {
+    border-color: #1BB64F;
+    outline: none;
+}
+
+.filter-button button {
+    width: 100%;
+    padding: 12px;
+    background: #1BB64F;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-top: 8px;
+}
+
+.filter-button button:hover {
+    background: #00A651;
+    transform: translateY(-2px);
+}
+
+.forecast-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 2rem;
+}
+
+.summary-card {
+    background: white;
+    border-radius: 10px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 4px 12px rgba(27, 182, 79, 0.1);
+    border-left: 4px solid #1BB64F;
+}
+
+.summary-icon {
+    width: 40px;
+    height: 40px;
+    background: #1BB64F;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+}
+
+.summary-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1a237e;
+    margin-bottom: 5px;
+}
+
+.summary-value.positive { color: #1BB64F; }
+.summary-value.negative { color: #f44336; }
+
+.summary-label {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.metrics-section {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    margin-bottom: 2rem;
+}
+
+.metrics-section h3 {
+    color: #2e7d32;
+    margin-bottom: 1.5rem;
+    font-size: 1.3rem;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+}
+
+.metric-card {
+    background: #f8fff8;
+    border-radius: 10px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    border: 1px solid #e8f5e9;
+}
+
+.metric-icon {
+    width: 40px;
+    height: 40px;
+    background: #1BB64F;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+}
+
+.metric-value {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #1a237e;
+    margin-bottom: 5px;
+}
+
+.metric-label {
+    color: #666;
+    font-size: 0.85rem;
+}
+
+.chart-explanation {
+    background: #f8fff8;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-top: 1rem;
+    border-left: 4px solid #1BB64F;
+}
+
+.chart-explanation p {
+    margin: 0;
+    color: #455a64;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.no-data-message {
+    text-align: center;
+    padding: 3rem;
+    color: #666;
+}
+
+.no-data-message i {
+    font-size: 3rem;
+    color: #bdbdbd;
+    margin-bottom: 1rem;
+}
+
+.error-message {
+    background: #ffebee;
+    color: #c62828;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    border-left: 4px solid #f44336;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.table-container {
+    overflow-x: auto;
+    border-radius: 8px;
+    border: 1px solid #f1f8e9;
+}
+
+.forecast-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.forecast-table th {
+    background: #f8fff8;
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+    color: #2e7d32;
+    border-bottom: 2px solid #e8f5e9;
+}
+
+.forecast-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #f1f8e9;
+}
+
+.amount {
+    font-weight: 600;
+    color: #1a237e;
+}
+
+.growth.positive {
+    color: #1BB64F;
+    font-weight: 600;
+}
+
+.growth.negative {
+    color: #f44336;
+    font-weight: 600;
+}
+
+.confidence {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.95);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    display: none;
+}
+
+.loading-spinner {
+    border: 5px solid #f3f3f3;
+    border-top: 5px solid #1BB64F;
+    border-radius: 50%;
+    width: 60px;
+    height: 60px;
+    animation: spin 1s linear infinite;
+    margin-bottom: 20px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .forecast-container {
+        padding: 15px;
+    }
+    
+    .forecast-header h1 {
+        font-size: 1.8rem;
+    }
+    
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .forecast-summary {
+        grid-template-columns: 1fr;
+    }
+    
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Select2 Customization */
+.select2-container--default .select2-selection--single {
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    height: 42px;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 40px;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize Select2
+    $('.searchable-select').select2({
+        width: '100%'
+    });
+
+    // Handle form submission
+    const form = document.getElementById('forecast-filter-form');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    
+    if (form) {
+        form.addEventListener('submit', function() {
+            if (loadingOverlay) {
+                loadingOverlay.style.display = 'flex';
+            }
+        });
+    }
+
+    // Hide loading overlay when page finishes loading
+    window.addEventListener('load', function() {
+        if (loadingOverlay) {
+            loadingOverlay.style.display = 'none';
+        }
+    });
+});
+</script>
+{% endblock %}

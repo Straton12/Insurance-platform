@@ -1,0 +1,1993 @@
+{% extends "base.html" %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block extra_head %}
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+:root {
+    --primary: #E30613;
+    --primary-dark: #B0000B;
+    --primary-light: #FDEEEF;
+    --accent: #1E3A8A;
+    --accent-dark: #0F1F4D;
+    --accent-light: #F0F4FE;
+    --secondary: #3498db;
+    --success: #10B981;
+    --warning: #F59E0B;
+    --danger: #EF4444;
+    --light: #f8f9fa;
+    --sidebar-bg: #ffffff;
+    --sidebar-hover-bg: #f5f7ff;
+    --sidebar-border: #e2e8f0;
+    --text-main: #111827;
+    --text-muted: #6B7280;
+    --text-light: #f8fafc;
+    --border-radius: 12px;
+    --box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    --elevated-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 5px 10px -5px rgba(0, 0, 0, 0.02);
+}
+
+body {
+    background: linear-gradient(135deg, #F9FAFB 0%, #F3F4F6 100%);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--text-main);
+}
+
+.container-fluid {
+    max-width: 1600px;
+    padding: 1.5rem;
+}
+
+/* Premium Header */
+.hero-section {
+    background: linear-gradient(135deg, var(--primary) 0%, #FF2D55 100%);
+    color: white;
+    padding: 2rem;
+    border-radius: var(--border-radius);
+    margin-bottom: 2rem;
+    box-shadow: var(--elevated-shadow);
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 100%;
+    background: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%23ffffff' fill-opacity='0.03' fill-rule='evenodd'/%3E%3C/svg%3E");
+    opacity: 0.3;
+}
+
+.hero-section h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0;
+    position: relative;
+    letter-spacing: -0.025em;
+}
+
+.hero-section .lead {
+    font-size: 0.95rem;
+    opacity: 0.9;
+    margin: 0.75rem 0 0 0;
+    font-weight: 400;
+    max-width: 800px;
+}
+
+/* Premium Cards */
+.card {
+    border: none;
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    margin-bottom: 1.5rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background: white;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--elevated-shadow);
+}
+
+.card-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: white;
+    border: none;
+    padding: 1.25rem 1.5rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-radius: var(--border-radius) var(--border-radius) 0 0 !important;
+    letter-spacing: -0.01em;
+}
+
+.card-header i {
+    margin-right: 0.75rem;
+    opacity: 0.95;
+}
+
+.card-body {
+    padding: 1.5rem;
+}
+
+/* Premium Metrics */
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.5rem;
+    margin: 2rem 0;
+}
+
+.metric-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s ease;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    position: relative;
+    overflow: hidden;
+}
+
+.metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+}
+
+.metric-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--elevated-shadow);
+}
+
+.metric-card.critical::before { background: linear-gradient(90deg, var(--primary), #FF4757); }
+.metric-card.warning::before { background: linear-gradient(90deg, var(--warning), #FFA502); }
+.metric-card.success::before { background: linear-gradient(90deg, var(--success), #2ECC71); }
+.metric-card.info::before { background: linear-gradient(90deg, var(--accent), #3742FA); }
+
+.metric-value {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    font-feature-settings: "tnum";
+    letter-spacing: -0.025em;
+}
+
+.metric-label {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-bottom: 0.25rem;
+}
+
+.metric-change {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+/* Enhanced Threshold Control */
+.threshold-control {
+    background: white;
+    padding: 1.75rem;
+    border-radius: var(--border-radius);
+    margin: 1.5rem 0;
+    box-shadow: var(--card-shadow);
+    border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.threshold-presets {
+    display: flex;
+    gap: 1rem;
+    margin: 1.5rem 0;
+    flex-wrap: wrap;
+}
+
+.threshold-preset {
+    flex: 1;
+    min-width: 140px;
+    padding: 1.25rem 1rem;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--border-radius);
+    background: white;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.threshold-preset::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: transparent;
+    transition: background 0.3s ease;
+}
+
+.threshold-preset:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+    box-shadow: var(--card-shadow);
+}
+
+.threshold-preset.active {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: white;
+    border-color: var(--primary);
+    box-shadow: 0 4px 15px rgba(227, 6, 19, 0.15);
+}
+
+.threshold-preset.active::before {
+    background: white;
+}
+
+.threshold-preset i {
+    font-size: 1.5rem;
+    margin-bottom: 0.75rem;
+    display: block;
+    opacity: 0.9;
+}
+
+.threshold-preset .fw-bold {
+    font-size: 0.95rem;
+    margin-bottom: 0.25rem;
+}
+
+.threshold-preset small {
+    font-size: 0.75rem;
+    opacity: 0.9;
+}
+
+/* Enhanced Progress Bar */
+.progress-container {
+    background: #F3F4F6;
+    border-radius: 8px;
+    height: 10px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.progress-bar-custom {
+    height: 100%;
+    background: linear-gradient(90deg, var(--success) 0%, var(--warning) 50%, var(--primary) 100%);
+    border-radius: 8px;
+    transition: width 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.progress-bar-custom::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+/* Enhanced Table */
+.table-container {
+    background: white;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    box-shadow: var(--elevated-shadow);
+    margin: 2rem 0;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.table {
+    margin: 0;
+    font-size: 0.85rem;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.table thead {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: white;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.table th {
+    border: none;
+    padding: 1rem 0.75rem;
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: none;
+}
+
+.table td {
+    padding: 0.85rem 0.75rem;
+    border-bottom: 1px solid #F3F4F6;
+    vertical-align: middle;
+    transition: background-color 0.2s ease;
+}
+
+.table tbody tr {
+    transition: all 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background-color: #F9FAFB;
+    transform: translateX(2px);
+}
+
+/* Premium Badges */
+.risk-badge {
+    padding: 0.4rem 0.8rem;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 70px;
+}
+
+.risk-low { 
+    background: linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%);
+    color: #065F46;
+    border: 1px solid #34D399;
+}
+.risk-medium { 
+    background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
+    color: #92400E;
+    border: 1px solid #F59E0B;
+}
+.risk-high { 
+    background: linear-gradient(135deg, #FEE2E2 0%, #FECACA 100%);
+    color: #991B1B;
+    border: 1px solid #EF4444;
+}
+.risk-critical { 
+    background: linear-gradient(135deg, var(--primary-light) 0%, #FFE4E6 100%);
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(227, 6, 19, 0.4); }
+    70% { box-shadow: 0 0 0 6px rgba(227, 6, 19, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(227, 6, 19, 0); }
+}
+
+/* Enhanced Fraud Reason Badges */
+.fraud-reason-badge {
+    background: linear-gradient(135deg, var(--accent-light) 0%, #E0E7FF 100%);
+    color: var(--accent);
+    padding: 0.35rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    margin: 0.15rem;
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--accent);
+    cursor: help;
+    transition: all 0.2s ease;
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.fraud-reason-badge:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.fraud-reason-badge.high-severity {
+    background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+    color: #92400E;
+    border-color: #F59E0B;
+}
+
+.fraud-reason-badge.critical-severity {
+    background: linear-gradient(135deg, var(--primary-light) 0%, #FFE4E6 100%);
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+/* Premium Buttons */
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    border: none;
+    padding: 0.875rem 2rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-radius: var(--border-radius);
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(227, 6, 19, 0.2);
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(227, 6, 19, 0.3);
+    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+.btn-success {
+    background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+    border: none;
+    padding: 0.75rem 1.5rem;
+    font-weight: 600;
+    border-radius: var(--border-radius);
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
+}
+
+.btn-success:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+/* Enhanced Loading Overlay */
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(17, 24, 39, 0.98);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    color: white;
+    backdrop-filter: blur(10px);
+}
+
+.loading-content {
+    text-align: center;
+    max-width: 450px;
+    padding: 3rem;
+    background: linear-gradient(135deg, rgba(227, 6, 19, 0.1) 0%, rgba(176, 0, 11, 0.1) 100%);
+    border-radius: var(--border-radius);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.loading-spinner {
+    width: 60px;
+    height: 60px;
+    border: 3px solid rgba(255, 255, 255, 0.1);
+    border-top: 3px solid white;
+    border-radius: 50%;
+    animation: spin 1s cubic-bezier(0.68, -0.55, 0.27, 1.55) infinite;
+    margin: 0 auto 1.5rem;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Enhanced Tab Navigation */
+.tab-navigation {
+    display: flex;
+    background: white;
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    margin-bottom: 2rem;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+}
+
+.tab-item {
+    flex: 1;
+    padding: 1.25rem 1.5rem;
+    background: white;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--text-muted);
+    font-weight: 600;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    border-right: 1px solid #F3F4F6;
+    position: relative;
+    overflow: hidden;
+}
+
+.tab-item:last-child {
+    border-right: none;
+}
+
+.tab-item:hover {
+    background: #F9FAFB;
+    color: var(--primary);
+}
+
+.tab-item.active {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: white;
+    box-shadow: inset 0 -3px 0 rgba(255, 255, 255, 0.2);
+}
+
+.tab-item i {
+    font-size: 1.1rem;
+}
+
+.tab-item.active::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: white;
+}
+
+/* Enhanced Form Elements */
+.form-control, .form-select {
+    font-size: 0.9rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid #E5E7EB;
+    border-radius: var(--border-radius);
+    transition: all 0.3s ease;
+    background: white;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(227, 6, 19, 0.1);
+    outline: none;
+}
+
+/* Enhanced Status Badges */
+.status-badge {
+    padding: 0.4rem 0.8rem;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 100px;
+}
+
+.status-pending { 
+    background: linear-gradient(135deg, #F3F4F6 0%, #E5E7EB 100%);
+    color: #374151;
+}
+.status-under-review { 
+    background: linear-gradient(135deg, #DBEAFE 0%, #BFDBFE 100%);
+    color: #1E40AF;
+}
+.status-approved { 
+    background: linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%);
+    color: #065F46;
+}
+.status-rejected { 
+    background: linear-gradient(135deg, #FEE2E2 0%, #FECACA 100%);
+    color: #991B1B;
+}
+
+/* Enhanced Search Box */
+.search-box {
+    position: relative;
+    max-width: 280px;
+}
+
+.search-box input {
+    padding: 0.75rem 1rem 0.75rem 3rem;
+    border-radius: var(--border-radius);
+    border: 1px solid #E5E7EB;
+    font-size: 0.875rem;
+    transition: all 0.3s ease;
+    background: white;
+    width: 100%;
+}
+
+.search-box input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(227, 6, 19, 0.1);
+    outline: none;
+}
+
+.search-box i {
+    position: absolute;
+    left: 1.25rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    z-index: 1;
+}
+
+/* Enhanced Pagination */
+.pagination-container {
+    display: flex;
+    justify-content: center;
+    padding: 1.5rem;
+    background: #F9FAFB;
+}
+
+.page-link {
+    border: 1px solid #E5E7EB;
+    color: var(--primary);
+    padding: 0.75rem 1rem;
+    margin: 0 0.25rem;
+    border-radius: var(--border-radius);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    background: white;
+    min-width: 40px;
+    text-align: center;
+}
+
+.page-link:hover {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+    transform: translateY(-1px);
+}
+
+.page-item.active .page-link {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    border-color: var(--primary);
+    color: white;
+    box-shadow: 0 2px 8px rgba(227, 6, 19, 0.2);
+}
+
+/* Enhanced Alerts */
+.alert {
+    font-size: 0.875rem;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    border-radius: var(--border-radius);
+    border: none;
+    box-shadow: var(--card-shadow);
+}
+
+.alert-danger {
+    background: linear-gradient(135deg, var(--primary-light) 0%, #FFE4E6 100%);
+    color: var(--primary);
+    border-left: 4px solid var(--primary);
+}
+
+.alert-warning {
+    background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+    color: #92400E;
+    border-left: 4px solid var(--warning);
+}
+
+.alert-success {
+    background: linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%);
+    color: #065F46;
+    border-left: 4px solid var(--success);
+}
+
+/* Enhanced No Data State */
+.no-data-placeholder {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--text-muted);
+    background: linear-gradient(135deg, #F9FAFB 0%, #F3F4F6 100%);
+    border-radius: var(--border-radius);
+    margin: 2rem;
+}
+
+.no-data-placeholder i {
+    font-size: 3.5rem;
+    margin-bottom: 1.5rem;
+    opacity: 0.3;
+    color: var(--primary);
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Enhanced Action Buttons */
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.action-buttons .btn {
+    padding: 0.5rem;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    transition: all 0.3s ease;
+}
+
+.action-buttons .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .container-fluid {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .container-fluid {
+        padding: 0.75rem;
+    }
+    
+    .metrics-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    
+    .threshold-presets {
+        flex-direction: column;
+    }
+    
+    .threshold-preset {
+        min-width: 100%;
+    }
+    
+    .tab-navigation {
+        flex-direction: column;
+        border-radius: var(--border-radius);
+    }
+    
+    .tab-item {
+        border-right: none;
+        border-bottom: 1px solid #F3F4F6;
+        justify-content: flex-start;
+        padding: 1rem 1.25rem;
+    }
+    
+    .tab-item:last-child {
+        border-bottom: none;
+    }
+    
+    .table-responsive {
+        font-size: 0.8rem;
+    }
+    
+    .hero-section {
+        padding: 1.5rem;
+    }
+    
+    .hero-section h1 {
+        font-size: 1.5rem;
+    }
+    
+    .search-box {
+        max-width: 100%;
+        margin-top: 1rem;
+    }
+    
+    .action-buttons {
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    
+    .action-buttons .btn {
+        width: 32px;
+        height: 32px;
+    }
+}
+
+/* Animations */
+.fade-in {
+    animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes fadeIn {
+    from { 
+        opacity: 0; 
+        transform: translateY(20px); 
+    }
+    to { 
+        opacity: 1; 
+        transform: translateY(0); 
+    }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #F3F4F6;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--primary-dark);
+}
+
+/* Claim Link Enhancement */
+.claim-link {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    position: relative;
+    padding-bottom: 2px;
+}
+
+.claim-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+    transition: width 0.3s ease;
+}
+
+.claim-link:hover {
+    color: var(--primary-dark);
+    text-decoration: none;
+}
+
+.claim-link:hover::after {
+    width: 100%;
+}
+
+/* Quick Actions Enhancement */
+.quick-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+}
+
+.quick-action-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s ease;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    text-align: center;
+}
+
+.quick-action-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--elevated-shadow);
+}
+
+.quick-action-card i {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Data Quality Alert Enhancement */
+.data-quality-alert {
+    background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+    border-left: 4px solid var(--warning);
+    color: #92400E;
+    box-shadow: var(--card-shadow);
+}
+
+/* Rule Breakdown Enhancement */
+.rules-breakdown {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+}
+
+.rule-item {
+    background: white;
+    padding: 1.25rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s ease;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    position: relative;
+    overflow: hidden;
+}
+
+.rule-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 4px;
+    background: linear-gradient(to bottom, var(--primary), var(--primary-dark));
+}
+
+.rule-item:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--elevated-shadow);
+}
+
+.rule-name {
+    font-weight: 600;
+    color: var(--text-main);
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+    display: block;
+}
+
+.rule-count {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--primary);
+    letter-spacing: -0.025em;
+}
+
+/* Analysis Stats Enhancement */
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1.5rem;
+    text-align: center;
+}
+
+.stat-item {
+    padding: 1.25rem;
+    background: white;
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s ease;
+}
+
+.stat-item:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--elevated-shadow);
+}
+
+.stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.025em;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+/* Confirmed Fraud Animation Enhancement */
+.confirmed-fraud {
+    position: relative;
+    overflow: hidden;
+}
+
+.confirmed-fraud::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(45deg, rgba(227, 6, 19, 0.1), rgba(227, 6, 19, 0.05));
+    z-index: 0;
+}
+
+.confirmed-fraud td {
+    position: relative;
+    z-index: 1;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Tab Navigation -->
+<div class="tab-navigation">
+    <a href="{% url 'fraud_rule_based' %}" class="tab-item {% if request.path == '/fraud_rule_based/' %}active{% endif %}">
+        <i class="fas fa-chart-line"></i>
+        Risk Scores
+    </a>
+    <a href="{% url 'fraud_investigation_dashboard' %}" class="tab-item {% if request.path == '/fraud-investigation/' %}active{% endif %}">
+        <i class="fas fa-search"></i>
+        Investigation Dashboard
+    </a>
+    <a href="{% url 'minet_suspicious_providers' %}" class="tab-item {% if request.path == '/minet_suspicious_providers/' %}active{% endif %}">
+        <i class="fas fa-chart-area"></i>
+        Suspicious Providers
+    </a>
+    <a href="{% url 'minet_impact_simulation' %}" class="tab-item {% if request.path == '/minet_impact_simulation/' %}active{% endif %}">
+        <i class="fas fa-cogs"></i>
+        Diagnosis Patterns
+    </a>
+    <a href="{% url 'minet_monthly_trends' %}" class="tab-item {% if request.path == '/minet_monthly_trends/' %}active{% endif %}">
+        <i class="fas fa-lightbulb"></i>
+        Monthly Trends
+    </a>
+</div>
+
+<div class="container-fluid">
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <h5 class="mb-2">Processing Fraud Analysis</h5>
+            <p id="loadingMessage" class="text-white-75 mb-3">Analyzing claims data with 9 detection rules...</p>
+            <div class="progress" style="height: 6px; background: rgba(255,255,255,0.2); border-radius: 3px; max-width: 300px; margin: 0 auto;">
+                <div class="progress-bar progress-bar-striped progress-bar-animated bg-white" style="width: 100%"></div>
+            </div>
+            <small class="text-white-50 mt-3 d-block">This may take a few moments</small>
+        </div>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-exclamation-triangle me-3 fs-5"></i>
+            <div>
+                <strong class="d-block mb-1">Analysis Error</strong>
+                <span class="d-block">{{ error }}</span>
+            </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    {% if data_quality_warning %}
+    <div class="alert alert-warning alert-dismissible fade show data-quality-alert" role="alert">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-database me-3 fs-5"></i>
+            <div>
+                <strong class="d-block mb-1">Data Quality Notice</strong>
+                <span class="d-block">{{ data_quality_warning }}</span>
+            </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    <!-- Premium Header -->
+    <div class="hero-section fade-in">
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="position-relative">
+                <h1><i class="fas fa-shield-alt me-2"></i>Advanced Fraud Detection System</h1>
+                <p class="lead">Comprehensive claims analysis using 9 intelligent detection rules with integrated investigation workflow</p>
+            </div>
+            <div class="text-end">
+                <div class="d-flex flex-column align-items-end gap-2">
+                    <div class="badge bg-white text-dark px-3 py-2 fs-6 fw-semibold">
+                        <i class="fas fa-bolt me-1 text-primary"></i> 9 Rules Active
+                    </div>
+                    <div class="badge bg-success bg-gradient text-white px-3 py-2 fw-semibold">
+                        <i class="fas fa-check-circle me-1"></i> Investigation Ready
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Configuration Card -->
+    <div class="card fade-in">
+        <div class="card-header">
+            <i class="fas fa-cogs me-2"></i> Analysis Configuration
+        </div>
+        <div class="card-body">
+            <form method="post" id="analysisForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="run_analysis">
+                
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label for="datasetSelect" class="form-label fw-semibold">
+                            <i class="fas fa-database me-2 text-primary"></i>Select Dataset
+                        </label>
+                        <select class="form-select" id="datasetSelect" name="dataset" required>
+                            <option value="">-- Choose dataset --</option>
+                            {% for dataset in available_datasets %}
+                            <option value="{{ dataset }}">{{ dataset }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text mt-2">
+                            <i class="fas fa-info-circle me-1 text-primary"></i>
+                            Complete dataset analysis with optimized processing
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-check-circle me-2 text-success"></i>System Status
+                        </label>
+                        <div class="alert alert-success border-0 py-3">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-rocket me-3 fs-4"></i>
+                                <div>
+                                    <strong class="d-block mb-1">Ready for Analysis</strong>
+                                    <small class="text-success">All detection rules active • Investigation workflow enabled</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Threshold Control -->
+                <div class="threshold-control mt-4">
+                    <label class="form-label fw-semibold mb-4">
+                        <i class="fas fa-sliders-h me-2 text-primary"></i>Fraud Detection Sensitivity
+                    </label>
+                    
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <span id="thresholdValue" class="fs-1 fw-bold text-primary">{{ default_threshold }}</span>
+                            <span class="text-muted ms-2">Threshold Score</span>
+                        </div>
+                        <div class="badge bg-primary bg-gradient text-white px-3 py-2">
+                            <i class="fas fa-info-circle me-1"></i> Higher = More Conservative
+                        </div>
+                    </div>
+                    
+                    <input type="range" class="form-range" id="thresholdSlider" 
+                           name="threshold" min="0.1" max="1.0" step="0.05" 
+                           value="{{ default_threshold }}">
+                    
+                    <div class="progress-container">
+                        <div class="progress-bar-custom" id="thresholdBar" 
+                             style="width: {{ default_threshold|multiply:100 }}%"></div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mt-2">
+                        <small class="text-muted">More Sensitive</small>
+                        <small class="text-muted">More Conservative</small>
+                    </div>
+                    
+                    <div class="threshold-presets mt-4">
+                        <div class="threshold-preset active" data-value="0.3">
+                            <i class="fas fa-search-plus"></i>
+                            <div class="fw-bold mb-1">Aggressive</div>
+                            <small>0.3 - High sensitivity</small>
+                        </div>
+                        <div class="threshold-preset" data-value="0.5">
+                            <i class="fas fa-bullseye"></i>
+                            <div class="fw-bold mb-1">Balanced</div>
+                            <small>0.5 - Recommended</small>
+                        </div>
+                        <div class="threshold-preset" data-value="0.7">
+                            <i class="fas fa-filter"></i>
+                            <div class="fw-bold mb-1">Conservative</div>
+                            <small>0.7 - High confidence</small>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 mt-4 py-3 fs-5" id="analyzeBtn">
+                    <i class="fas fa-play-circle me-2"></i> Execute Fraud Analysis
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {% if analysis_complete %}
+    <!-- Results Section -->
+    <div class="fade-in">
+        <!-- Summary Metrics -->
+        <div class="metrics-grid">
+            <div class="metric-card {% if metrics.fraud_count > 0 %}critical{% else %}info{% endif %}">
+                <div class="metric-value">{{ metrics.fraud_count }}</div>
+                <div class="metric-label">Fraudulent Claims</div>
+                <div class="metric-change">from {{ metrics.total_claims }} total claims</div>
+            </div>
+
+            <div class="metric-card {% if metrics.fraud_count > 0 %}warning{% else %}success{% endif %}">
+                <div class="metric-value">{{ metrics.fraud_rate }}</div>
+                <div class="metric-label">Fraud Rate</div>
+                <div class="metric-change">{{ dataset_name }}</div>
+            </div>
+
+            <div class="metric-card {% if metrics.fraud_count > 0 %}warning{% else %}success{% endif %}">
+                <div class="metric-value">{{ metrics.fraud_amount }}</div>
+                <div class="metric-label">Amount at Risk</div>
+                <div class="metric-change">Threshold: {{ threshold }}</div>
+            </div>
+
+            <div class="metric-card success">
+                <div class="metric-value"><i class="fas fa-file-csv"></i></div>
+                <div class="metric-label">Detailed Report</div>
+                <form method="post" class="mt-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="download_results">
+                    <button type="submit" class="btn btn-success bg-gradient btn-sm w-100 py-2">
+                        <i class="fas fa-download me-2"></i> Download CSV Report
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Analysis Statistics -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-bar me-2"></i> Analysis Statistics
+            </div>
+            <div class="card-body">
+                <div class="stat-grid">
+                    <div class="stat-item">
+                        <div class="stat-value">{{ analysis_time }}s</div>
+                        <div class="stat-label">Processing Time</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">{{ metrics.avg_fraud_score }}</div>
+                        <div class="stat-label">Avg Fraud Score</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">{{ threshold }}</div>
+                        <div class="stat-label">Threshold Used</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">9/9</div>
+                        <div class="stat-label">Active Rules</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rule Breakdown -->
+        {% if rule_breakdown %}
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-list-check me-2"></i> Rule Trigger Analysis
+            </div>
+            <div class="card-body">
+                <div class="rules-breakdown">
+                    {% for rule, count in rule_breakdown.items %}
+                    <div class="rule-item">
+                        <span class="rule-name">{{ rule }}</span>
+                        <div class="rule-count">{{ count }} triggers</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Fraudulent Claims Table -->
+        <div class="table-container">
+            <div class="card-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-flag me-3 fs-5"></i>
+                    <div>
+                        <h6 class="mb-0">Detected Fraudulent Claims</h6>
+                        <small class="text-white-75">Claims exceeding threshold {{ threshold }}</small>
+                    </div>
+                    <span class="badge bg-white text-dark ms-3 px-3 py-2">
+                        {{ metrics.fraud_count }} cases
+                    </span>
+                </div>
+                <div class="search-box w-100 w-md-auto">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="claimSearch" class="form-control" placeholder="Search claims, providers, amounts...">
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Claim ID</th>
+                            <th>Member ID</th>
+                            <th>Provider</th>
+                            <th>Amount</th>
+                            <th>Service</th>
+                            <th>Diagnosis</th>
+                            <th>Qty</th>
+                            <th>Age</th>
+                            <th>Overall Score</th>
+                            <th>Status</th>
+                            <th>Triggers</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for claim in fraudulent_claims %}
+                        <tr id="claim-{{ claim.admit_id|default:'N/A'|slugify }}" class="{% if claim.fraud_status == 'rejected' %}confirmed-fraud{% endif %}">
+                            <td>
+                                {% if claim.investigation_url %}
+                                <a href="{{ claim.investigation_url }}" class="claim-link" title="Click to investigate this claim">
+                                    <strong>{{ claim.admit_id|default:"N/A" }}</strong>
+                                </a>
+                                {% else %}
+                                <strong class="text-primary">{{ claim.admit_id|default:"N/A" }}</strong>
+                                {% endif %}
+                                {% if claim.fraud_status %}
+                                <br>
+                                <span class="status-badge status-{{ claim.fraud_status }} mt-1">
+                                    {{ claim.fraud_status|title }}
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <code class="text-muted bg-light px-2 py-1 rounded">{{ claim.pol_id|default:"N/A"|truncatechars:10 }}</code>
+                            </td>
+                            <td>
+                                <span class="d-inline-block text-truncate" style="max-width: 150px;" title="{{ claim.prov_name|default:'N/A' }}">
+                                    {{ claim.prov_name|default:"N/A" }}
+                                </span>
+                            </td>
+                            <td>
+                                <strong class="text-success d-block">
+                                    KES {{ claim.amount|default:0|floatformat:2 }}
+                                </strong>
+                                <small class="text-muted">Claim Amount</small>
+                            </td>
+                            <td>
+                                <code class="bg-light px-2 py-1 rounded">{{ claim.service_code|default:"N/A" }}</code>
+                            </td>
+                            <td>
+                                <small class="text-muted d-block">{{ claim.icd10_code|default:"N/A"|truncatechars:12 }}</small>
+                            </td>
+                            <td>
+                                {% with quantity=claim.quantity|default:1 %}
+                                <span class="badge {% if quantity > 5 %}bg-warning bg-gradient{% else %}bg-secondary{% endif %} px-3 py-2">
+                                    {{ quantity }}
+                                </span>
+                                {% endwith %}
+                            </td>
+                            <td>{{ claim.age|default:"N/A" }}</td>
+                            <td>
+                                {% with score=claim.fraud_score|default:0 %}
+                                    {% if score >= 0.8 %}
+                                        <span class="risk-badge risk-critical">{{ score|floatformat:3 }}</span>
+                                    {% elif score >= 0.6 %}
+                                        <span class="risk-badge risk-high">{{ score|floatformat:3 }}</span>
+                                    {% elif score >= 0.3 %}
+                                        <span class="risk-badge risk-medium">{{ score|floatformat:3 }}</span>
+                                    {% else %}
+                                        <span class="risk-badge risk-low">{{ score|floatformat:3 }}</span>
+                                    {% endif %}
+                                {% endwith %}
+                            </td>
+                            <td>
+                                {% if claim.fraud_status == 'rejected' %}
+                                    <span class="badge bg-danger bg-gradient px-3 py-2">CONFIRMED FRAUD</span>
+                                {% elif claim.fraud_status == 'approved' %}
+                                    <span class="badge bg-success bg-gradient px-3 py-2">NOT FRAUD</span>
+                                {% elif claim.fraud_status == 'under_review' %}
+                                    <span class="badge bg-warning bg-gradient px-3 py-2">UNDER REVIEW</span>
+                                {% else %}
+                                    <span class="badge bg-secondary bg-gradient px-3 py-2">PENDING</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if claim.fraud_reasons and claim.fraud_reasons != "No fraud indicators detected" %}
+                                    <div class="d-flex flex-wrap gap-1" style="max-width: 250px;">
+                                        {% with reasons=claim.fraud_reasons|split:";" %}
+                                            {% for reason in reasons|slice:":3" %}
+                                                {% if reason and reason.strip %}
+                                                    {% with reason_text=reason.strip %}
+                                                        <span class="fraud-reason-badge 
+                                                            {% if 'Unusual' in reason_text or 'Duplicate' in reason_text or 'Suspicious' in reason_text %}high-severity
+                                                            {% elif 'mismatch' in reason_text %}critical-severity
+                                                            {% endif %}" 
+                                                            title="{{ reason_text }}">
+                                                            {{ reason_text|truncatewords:2 }}
+                                                        </span>
+                                                    {% endwith %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            {% if reasons|length > 3 %}
+                                                <span class="fraud-reason-badge" title="Additional {{ reasons|length|add:"-3" }} triggers">
+                                                    +{{ reasons|length|add:"-3" }}
+                                                </span>
+                                            {% endif %}
+                                        {% endwith %}
+                                    </div>
+                                {% else %}
+                                    <span class="text-muted fst-italic">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    {% if claim.investigation_url %}
+                                    <a href="{{ claim.investigation_url }}" class="btn btn-info btn-sm" title="Investigate Claim">
+                                        <i class="fas fa-search"></i>
+                                    </a>
+                                    {% else %}
+                                    <button class="btn btn-info btn-sm" onclick="showClaimDetails('{{ claim.admit_id|default:"N/A" }}')" title="View Claim Details">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    {% endif %}
+                                    
+                                    {% if claim.fraud_status != 'under_review' and claim.fraud_status != 'rejected' and claim.fraud_status != 'approved' %}
+                                    <button class="btn btn-warning btn-sm" onclick="startInvestigation('{{ claim.admit_id|default:"N/A" }}')" title="Start Investigation">
+                                        <i class="fas fa-play"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="12" class="py-5">
+                                <div class="no-data-placeholder">
+                                    <i class="fas fa-check-circle"></i>
+                                    <h5 class="text-success mt-3 mb-2">No Fraudulent Claims Detected</h5>
+                                    <p class="text-muted mb-0">No claims exceeded the threshold of {{ threshold }}</p>
+                                    <small class="text-warning mt-3 d-block">
+                                        <i class="fas fa-lightbulb me-1"></i>
+                                        Try lowering the threshold or using test data
+                                    </small>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.paginator.num_pages > 1 %}
+            <div class="card-footer bg-light py-3">
+                <div class="pagination-container">
+                    <nav>
+                        <ul class="pagination mb-0">
+                            {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1" title="First Page">
+                                    <i class="fas fa-angle-double-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}" title="Previous">
+                                    <i class="fas fa-angle-left"></i>
+                                </a>
+                            </li>
+                            {% endif %}
+
+                            <li class="page-item active">
+                                <span class="page-link">
+                                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                                </span>
+                            </li>
+
+                            {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}" title="Next">
+                                    <i class="fas fa-angle-right"></i>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" title="Last Page">
+                                    <i class="fas fa-angle-double-right"></i>
+                                </a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions-grid mt-4">
+            <div class="quick-action-card">
+                <i class="fas fa-search"></i>
+                <h6 class="mb-2">Investigation Dashboard</h6>
+                <p class="text-muted small mb-3">Detailed investigation workflow</p>
+                <a href="{% url 'fraud_investigation_dashboard' %}" class="btn btn-warning w-100">
+                    <i class="fas fa-arrow-right me-2"></i> Go to Dashboard
+                </a>
+            </div>
+            
+            <div class="quick-action-card">
+                <i class="fas fa-sync-alt"></i>
+                <h6 class="mb-2">New Analysis</h6>
+                <p class="text-muted small mb-3">Run analysis with new settings</p>
+                <button type="button" class="btn btn-info w-100" onclick="runNewAnalysis()">
+                    <i class="fas fa-play me-2"></i> Run Analysis
+                </button>
+            </div>
+            
+            <div class="quick-action-card">
+                <i class="fas fa-chart-pie"></i>
+                <h6 class="mb-2">Analysis Summary</h6>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Fraud Cases</span>
+                        <strong class="text-primary">{{ metrics.fraud_count }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Total Claims</span>
+                        <strong class="text-success">{{ metrics.total_claims }}</strong>
+                    </div>
+                    <div class="progress mt-2" style="height: 6px;">
+                        {% if metrics.total_claims > 0 %}
+                            <div class="progress-bar bg-danger" style="width: {% widthratio metrics.fraud_count metrics.total_claims 100 %}%"></div>
+                            <div class="progress-bar bg-success" style="width: {% widthratio metrics.total_claims|subtract:metrics.fraud_count metrics.total_claims 100 %}%"></div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'))
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl)
+    });
+
+    // Threshold slider functionality
+    const thresholdSlider = document.getElementById('thresholdSlider');
+    const thresholdValue = document.getElementById('thresholdValue');
+    const thresholdBar = document.getElementById('thresholdBar');
+    
+    function updateThreshold(value) {
+        thresholdValue.textContent = value;
+        thresholdSlider.value = value;
+        thresholdBar.style.width = (value * 100) + '%';
+        
+        // Update active preset
+        const presets = document.querySelectorAll('.threshold-preset');
+        presets.forEach(preset => {
+            if (preset.getAttribute('data-value') === value) {
+                preset.classList.add('active');
+            } else {
+                preset.classList.remove('active');
+            }
+        });
+    }
+    
+    if (thresholdSlider && thresholdValue && thresholdBar) {
+        thresholdSlider.addEventListener('input', function() {
+            updateThreshold(this.value);
+        });
+        
+        // Add visual feedback on slider interaction
+        thresholdSlider.addEventListener('mousedown', function() {
+            this.style.cursor = 'grabbing';
+        });
+        
+        thresholdSlider.addEventListener('mouseup', function() {
+            this.style.cursor = 'grab';
+        });
+    }
+
+    // Threshold presets with animation
+    const presets = document.querySelectorAll('.threshold-preset');
+    presets.forEach(preset => {
+        preset.addEventListener('click', function() {
+            const value = this.getAttribute('data-value');
+            updateThreshold(value);
+            
+            // Add click animation
+            this.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                this.style.transform = '';
+            }, 150);
+        });
+        
+        // Add hover effects
+        preset.addEventListener('mouseenter', function() {
+            if (!this.classList.contains('active')) {
+                this.style.transform = 'translateY(-3px)';
+            }
+        });
+        
+        preset.addEventListener('mouseleave', function() {
+            if (!this.classList.contains('active')) {
+                this.style.transform = '';
+            }
+        });
+    });
+
+    // Enhanced search functionality
+    const searchInput = document.getElementById('claimSearch');
+    if (searchInput) {
+        let searchTimeout;
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                const filter = this.value.toLowerCase().trim();
+                const rows = document.querySelectorAll('.table tbody tr');
+                let visibleCount = 0;
+                
+                rows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    const isVisible = text.includes(filter);
+                    row.style.display = isVisible ? '' : 'none';
+                    if (isVisible) visibleCount++;
+                });
+                
+                // Update result count
+                const headerBadge = document.querySelector('.card-header .badge');
+                if (headerBadge) {
+                    headerBadge.textContent = `${visibleCount} cases${filter ? ' found' : ''}`;
+                }
+            }, 300);
+        });
+        
+        // Clear search on Escape
+        searchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                this.value = '';
+                this.dispatchEvent(new Event('input'));
+            }
+        });
+    }
+
+    // Form submission loading state with enhanced feedback
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const analysisForm = document.getElementById('analysisForm');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingMessage = document.getElementById('loadingMessage');
+    
+    if (analyzeBtn && analysisForm) {
+        analysisForm.addEventListener('submit', function(e) {
+            const dataset = document.getElementById('datasetSelect').value;
+            if (!dataset) {
+                e.preventDefault();
+                showNotification('warning', 'Please select a dataset to analyze');
+                return;
+            }
+            
+            // Button animation
+            analyzeBtn.disabled = true;
+            analyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Processing Analysis...';
+            analyzeBtn.classList.add('pe-none');
+            
+            if (loadingOverlay) {
+                loadingMessage.textContent = `Analyzing ${dataset} with 9 fraud detection rules...`;
+                loadingOverlay.style.display = 'flex';
+                loadingOverlay.classList.add('fade-in');
+            }
+        });
+    }
+
+    // Auto-select test data if no dataset selected
+    const datasetSelect = document.getElementById('datasetSelect');
+    if (datasetSelect && !datasetSelect.value) {
+        const testOption = datasetSelect.querySelector('option[value="TEST_DATA_GENERATED"]');
+        if (testOption) {
+            testOption.selected = true;
+        }
+    }
+
+    // Add hover effects to table rows
+    const tableRows = document.querySelectorAll('.table tbody tr');
+    tableRows.forEach(row => {
+        row.addEventListener('mouseenter', function() {
+            this.style.transition = 'transform 0.2s ease, background-color 0.2s ease';
+        });
+    });
+
+    // Tab navigation active state with animation
+    const currentPath = window.location.pathname;
+    const tabItems = document.querySelectorAll('.tab-item');
+    
+    tabItems.forEach(tab => {
+        tab.addEventListener('click', function(e) {
+            if (this.getAttribute('href') === currentPath) {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        });
+        
+        if (tab.getAttribute('href') === currentPath) {
+            tab.classList.add('active');
+        }
+    });
+
+    // Initialize animations
+    const animatedElements = document.querySelectorAll('.fade-in');
+    animatedElements.forEach((el, index) => {
+        el.style.animationDelay = `${index * 0.1}s`;
+    });
+});
+
+// Enhanced start investigation function
+function startInvestigation(claimId) {
+    if (!claimId || claimId === 'N/A') {
+        showNotification('warning', 'Invalid claim ID');
+        return;
+    }
+    
+    Swal.fire({
+        title: 'Start Investigation?',
+        html: `Start detailed investigation for claim <strong>${claimId}</strong>?`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Start Investigation',
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: '#F59E0B',
+        cancelButtonColor: '#6B7280',
+        backdrop: 'rgba(0,0,0,0.4)',
+        showClass: {
+            popup: 'animate__animated animate__fadeInDown'
+        },
+        hideClass: {
+            popup: 'animate__animated animate__fadeOutUp'
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const formData = new FormData();
+            formData.append('claim_id', claimId);
+            
+            // Show loading state
+            const row = document.getElementById(`claim-${claimId.replace(/[^a-zA-Z0-9]/g, '-')}`);
+            if (row) {
+                const actionCell = row.querySelector('td:last-child');
+                if (actionCell) {
+                    actionCell.innerHTML = '<div class="text-center"><div class="spinner-border spinner-border-sm text-warning" role="status"></div></div>';
+                }
+            }
+            
+            fetch('/fraud_rule_based/start_investigation/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification('success', data.message);
+                    
+                    // Update the row status
+                    if (row) {
+                        const statusCell = row.querySelector('td:nth-child(9)');
+                        const actionCell = row.querySelector('td:last-child');
+                        
+                        if (statusCell) {
+                            statusCell.innerHTML = `<span class="status-badge status-under_review">UNDER REVIEW</span>`;
+                        }
+                        
+                        if (actionCell) {
+                            actionCell.innerHTML = `
+                                <div class="action-buttons">
+                                    <span class="badge bg-warning bg-gradient text-white px-3 py-2">
+                                        <i class="fas fa-clock me-1"></i> Investigating
+                                    </span>
+                                </div>
+                            `;
+                        }
+                        
+                        // Add success animation
+                        row.classList.add('animate__animated', 'animate__pulse');
+                        setTimeout(() => {
+                            row.classList.remove('animate__animated', 'animate__pulse');
+                        }, 1000);
+                    }
+                } else {
+                    showNotification('error', data.error || 'Failed to start investigation');
+                    
+                    // Restore action buttons
+                    if (row) {
+                        const actionCell = row.querySelector('td:last-child');
+                        if (actionCell) {
+                            actionCell.innerHTML = `
+                                <div class="action-buttons">
+                                    <button class="btn btn-info btn-sm" onclick="showClaimDetails('${claimId}')" title="View Claim Details">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-warning btn-sm" onclick="startInvestigation('${claimId}')" title="Start Investigation">
+                                        <i class="fas fa-play"></i>
+                                    </button>
+                                </div>
+                            `;
+                        }
+                    }
+                }
+            })
+            .catch(error => {
+                showNotification('error', 'Network error: ' + error.message);
+                
+                // Restore action buttons on error
+                const row = document.getElementById(`claim-${claimId.replace(/[^a-zA-Z0-9]/g, '-')}`);
+                if (row) {
+                    const actionCell = row.querySelector('td:last-child');
+                    if (actionCell) {
+                        actionCell.innerHTML = `
+                            <div class="action-buttons">
+                                <button class="btn btn-info btn-sm" onclick="showClaimDetails('${claimId}')" title="View Claim Details">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn btn-warning btn-sm" onclick="startInvestigation('${claimId}')" title="Start Investigation">
+                                    <i class="fas fa-play"></i>
+                                </button>
+                            </div>
+                        `;
+                    }
+                }
+            });
+        }
+    });
+}
+
+// Enhanced run new analysis function
+function runNewAnalysis() {
+    const analysisForm = document.getElementById('analysisForm');
+    if (analysisForm) {
+        // Smooth scroll to configuration
+        analysisForm.scrollIntoView({ 
+            behavior: 'smooth',
+            block: 'start'
+        });
+        
+        // Add visual feedback
+        const configCard = document.querySelector('.card-header');
+        configCard.classList.add('animate__animated', 'animate__pulse');
+        setTimeout(() => {
+            configCard.classList.remove('animate__animated', 'animate__pulse');
+        }, 1000);
+        
+        showNotification('info', 'Configuration ready. Adjust settings and run analysis again.');
+    }
+}
+
+// Enhanced notification function with animations
+function showNotification(type, message, duration = 5000) {
+    // Remove any existing notifications
+    const existingNotifications = document.querySelectorAll('.custom-notification');
+    existingNotifications.forEach(notification => notification.remove());
+    
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type} alert-dismissible fade show custom-notification position-fixed`;
+    notification.style.cssText = `
+        top: 20px; 
+        right: 20px; 
+        z-index: 10000; 
+        min-width: 300px;
+        max-width: 400px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        border: none;
+        border-radius: var(--border-radius);
+        animation: slideInRight 0.3s ease-out;
+    `;
+    
+    const icons = {
+        'success': 'check-circle',
+        'error': 'exclamation-triangle',
+        'warning': 'exclamation-circle',
+        'info': 'info-circle'
+    };
+    
+    notification.innerHTML = `
+        <div class="d-flex align-items-start">
+            <i class="fas fa-${icons[type] || 'info-circle'} me-3 mt-1 fs-5"></i>
+            <div class="flex-grow-1">
+                <strong class="d-block mb-1">${type.charAt(0).toUpperCase() + type.slice(1)}</strong>
+                <span class="d-block">${message}</span>
+            </div>
+            <button type="button" class="btn-close ms-3" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    // Auto remove after duration with fade out
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.style.animation = 'slideOutRight 0.3s ease-in forwards';
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 300);
+        }
+    }, duration);
+    
+    // Add CSS animations
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOutRight {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Enhanced claim details modal
+function showClaimDetails(claimId) {
+    Swal.fire({
+        title: `Claim Details: ${claimId}`,
+        html: `
+            <div class="text-start">
+                <p>Full investigation workflow is available for claims with investigation URLs.</p>
+                <div class="alert alert-info mt-3">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Tip:</strong> Claims flagged as suspicious can be investigated directly from the investigation dashboard.
+                </div>
+            </div>
+        `,
+        icon: 'info',
+        confirmButtonText: 'OK',
+        confirmButtonColor: '#E30613',
+        backdrop: 'rgba(0,0,0,0.4)',
+        showClass: {
+            popup: 'animate__animated animate__fadeInDown'
+        },
+        hideClass: {
+            popup: 'animate__animated animate__fadeOutUp'
+        }
+    });
+}
+
+// Refresh dashboard with animation
+function refreshDashboard() {
+    const content = document.querySelector('.container-fluid');
+    content.classList.add('animate__animated', 'animate__fadeOut');
+    
+    setTimeout(() => {
+        window.location.reload();
+    }, 300);
+}
+</script>
+{% endblock %}

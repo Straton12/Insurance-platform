@@ -1,0 +1,1001 @@
+{% extends "base.html" %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block extra_head %}
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+    --primary: #E30613;
+    --primary-dark: #B0000B;
+    --primary-light: #FDEEEF;
+    --accent: #1E3A8A;
+    --accent-dark: #0F1F4D;
+    --accent-light: #F0F4FE;
+    --success: #10B981;
+    --warning: #F59E0B;
+    --danger: #EF4444;
+    --info: #3B82F6;
+    --light: #F9FAFB;
+    --dark: #111827;
+    --border-radius: 12px;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+* {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    font-size: 0.875rem;
+    color: #374151;
+}
+
+.container-fluid {
+    max-width: 1600px;
+    padding: 1rem;
+}
+
+/* Compact Header */
+.hero-section {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: white;
+    padding: 1.5rem 1.75rem;
+    border-radius: var(--border-radius);
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-section::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(circle at top right, rgba(255,255,255,0.1) 0%, transparent 70%);
+}
+
+.hero-section h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.025em;
+}
+
+.hero-section .lead {
+    font-size: 0.875rem;
+    opacity: 0.9;
+    margin: 0.5rem 0 0 0;
+    font-weight: 400;
+}
+
+/* Compact Cards */
+.card {
+    border: none;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 1.25rem;
+    background: white;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+.card-header {
+    background: white;
+    border-bottom: 1px solid #E5E7EB;
+    padding: 1rem 1.25rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: #111827;
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+.card-header i {
+    color: var(--primary);
+    margin-right: 0.5rem;
+}
+
+.card-body {
+    padding: 1.25rem;
+}
+
+/* Compact Metrics Grid */
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+}
+
+.metric-card {
+    background: white;
+    padding: 1.25rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #F3F4F6;
+    transition: all 0.2s ease;
+}
+
+.metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+    border-color: #E5E7EB;
+}
+
+.metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+}
+
+.metric-card.critical::before { background: var(--primary); }
+.metric-card.warning::before { background: var(--warning); }
+.metric-card.success::before { background: var(--success); }
+.metric-card.info::before { background: var(--info); }
+
+.metric-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    line-height: 1;
+    color: #111827;
+}
+
+.metric-label {
+    font-size: 0.75rem;
+    color: #6B7280;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.metric-change {
+    font-size: 0.75rem;
+    color: #9CA3AF;
+    margin-top: 0.25rem;
+}
+
+/* Compact Charts */
+.charts-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 1.25rem;
+    margin: 1.5rem 0;
+}
+
+.chart-card {
+    background: white;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+.chart-header {
+    padding: 1rem 1.25rem;
+    background: #F9FAFB;
+    border-bottom: 1px solid #E5E7EB;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.chart-body {
+    padding: 1.25rem;
+    height: 250px;
+}
+
+/* Compact Table */
+.table-container {
+    background: white;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+}
+
+.table {
+    margin: 0;
+    font-size: 0.8125rem;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.table thead {
+    background: #F9FAFB;
+}
+
+.table th {
+    padding: 0.875rem 0.75rem;
+    font-weight: 600;
+    color: #374151;
+    border-bottom: 2px solid #E5E7EB;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #F3F4F6;
+    vertical-align: middle;
+}
+
+.table tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+.table tbody tr:hover {
+    background-color: #F9FAFB;
+}
+
+/* Compact Badges */
+.risk-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    display: inline-block;
+    min-width: 60px;
+    text-align: center;
+}
+
+.risk-low { background: #D1FAE5; color: #065F46; }
+.risk-medium { background: #FEF3C7; color: #92400E; }
+.risk-high { background: #FEE2E2; color: #991B1B; }
+.risk-critical { background: var(--primary-light); color: var(--primary); font-weight: 700; }
+
+.status-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    display: inline-block;
+    min-width: 80px;
+    text-align: center;
+}
+
+.status-pending { background: #F3F4F6; color: #374151; }
+.status-under-review { background: #DBEAFE; color: #1E40AF; }
+.status-approved { background: #D1FAE5; color: #065F46; }
+.status-rejected { background: #FEE2E2; color: #991B1B; }
+
+/* Compact Buttons */
+.btn {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.btn-sm {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+}
+
+.btn-primary {
+    background: var(--primary);
+    border: none;
+}
+
+.btn-primary:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(227, 6, 19, 0.15);
+}
+
+.btn-warning {
+    background: var(--warning);
+    border: none;
+    color: white;
+}
+
+.btn-warning:hover {
+    background: #D97706;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.15);
+}
+
+/* Compact Search */
+.search-box {
+    position: relative;
+    width: 250px;
+}
+
+.search-box input {
+    width: 100%;
+    padding: 0.5rem 0.75rem 0.5rem 2.5rem;
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+    font-size: 0.8125rem;
+    background: white;
+    transition: all 0.2s ease;
+}
+
+.search-box input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(227, 6, 19, 0.1);
+}
+
+.search-box i {
+    position: absolute;
+    left: 0.875rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9CA3AF;
+    font-size: 0.875rem;
+}
+
+/* Compact Alert */
+.alert {
+    padding: 0.875rem 1rem;
+    border-radius: 8px;
+    font-size: 0.8125rem;
+    border: none;
+    box-shadow: var(--shadow-sm);
+}
+
+.alert-danger {
+    background: var(--primary-light);
+    color: var(--primary);
+    border-left: 4px solid var(--primary);
+}
+
+/* Progress Bar */
+.progress {
+    height: 6px;
+    border-radius: 3px;
+    background: #E5E7EB;
+}
+
+/* Animations */
+.fade-in {
+    animation: fadeInUp 0.3s ease-out;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Loading Spinner */
+.loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid #F3F4F6;
+    border-top: 3px solid var(--primary);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* No Data State */
+.no-data {
+    text-align: center;
+    padding: 3rem 2rem;
+    color: #9CA3AF;
+}
+
+.no-data i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.3;
+}
+
+/* Badge Group */
+.badge {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+}
+
+.badge-light {
+    background: #F3F4F6;
+    color: #374151;
+}
+
+/* Link Styling */
+.claim-link {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.8125rem;
+}
+
+.claim-link:hover {
+    color: var(--primary-dark);
+    text-decoration: underline;
+}
+
+/* Provider Tag */
+.provider-tag {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    background: #F3F4F6;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    color: #6B7280;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Amount Display */
+.amount {
+    font-weight: 600;
+    color: #059669;
+    font-size: 0.8125rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .container-fluid {
+        padding: 0.75rem;
+    }
+    
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .charts-container {
+        grid-template-columns: 1fr;
+    }
+    
+    .hero-section {
+        padding: 1.25rem;
+    }
+    
+    .hero-section h1 {
+        font-size: 1.25rem;
+    }
+    
+    .search-box {
+        width: 100%;
+    }
+    
+    .table-responsive {
+        font-size: 0.75rem;
+    }
+}
+
+/* Custom Scrollbar */
+.table-container::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.table-container::-webkit-scrollbar-track {
+    background: #F3F4F6;
+    border-radius: 3px;
+}
+
+.table-container::-webkit-scrollbar-thumb {
+    background: #D1D5DB;
+    border-radius: 3px;
+}
+
+.table-container::-webkit-scrollbar-thumb:hover {
+    background: #9CA3AF;
+}
+
+/* Confirmed Fraud Highlight */
+.confirmed-fraud td {
+    position: relative;
+}
+
+.confirmed-fraud td::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--primary);
+}
+
+/* Hover Effects */
+.hover-lift {
+    transition: transform 0.2s ease;
+}
+
+.hover-lift:hover {
+    transform: translateY(-1px);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="hero-section fade-in">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <h1><i class="fas fa-search me-2"></i>Fraud Investigation Dashboard</h1>
+                <p class="lead">Advanced analytics and monitoring for fraud detection</p>
+            </div>
+            <div class="text-end">
+                <div class="d-flex gap-2">
+                    <span class="badge bg-white text-dark">
+                        <i class="fas fa-database me-1"></i>
+                        {{ stats.total_dataset_claims|default:0 }} Claims
+                    </span>
+                    <span class="badge bg-warning text-white">
+                        <i class="fas fa-clock me-1"></i>
+                        Live Monitoring
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Alert -->
+    {% if error %}
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            <div>{{ error }}</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    <!-- Key Metrics -->
+    <div class="metrics-grid fade-in">
+        <div class="metric-card critical">
+            <div class="metric-value">{{ stats.total_fraudulent_claims|default:0 }}</div>
+            <div class="metric-label">Fraud Cases</div>
+            <div class="metric-change">{{ stats.fraud_rate|floatformat:1 }}% of total</div>
+        </div>
+
+        <div class="metric-card warning">
+            <div class="metric-value">KES {{ stats.total_amount_at_risk|default:0|floatformat:0 }}</div>
+            <div class="metric-label">Amount at Risk</div>
+            <div class="metric-change">Financial exposure</div>
+        </div>
+
+        <div class="metric-card info">
+            <div class="metric-value">{{ stats.total_under_investigation|default:0 }}</div>
+            <div class="metric-label">Active Investigations</div>
+            <div class="metric-change">Currently reviewing</div>
+        </div>
+
+        <div class="metric-card success">
+            <div class="metric-value">{{ stats.avg_fraud_score|default:0|floatformat:3 }}</div>
+            <div class="metric-label">Avg Risk Score</div>
+            <div class="metric-change">Detection threshold: {{ threshold }}</div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-container fade-in">
+        <div class="chart-card">
+            <div class="chart-header">
+                <i class="fas fa-chart-pie me-2"></i> Status Distribution
+            </div>
+            <div class="chart-body">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+        <div class="chart-card">
+            <div class="chart-header">
+                <i class="fas fa-chart-bar me-2"></i> Risk Level Analysis
+            </div>
+            <div class="chart-body">
+                <canvas id="riskChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Providers -->
+    <div class="card fade-in">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <div>
+                <i class="fas fa-hospital me-2"></i> Top Providers by Fraud Cases
+            </div>
+            <span class="badge badge-light">{{ provider_chart_data|length }} Providers</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Provider</th>
+                            <th>Cases</th>
+                            <th>Amount</th>
+                            <th>Avg Score</th>
+                            <th>Risk Level</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for provider in provider_chart_data %}
+                        <tr>
+                            <td>
+                                <span class="provider-tag">{{ provider.provider|truncatechars:25 }}</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-danger">{{ provider.claims }}</span>
+                            </td>
+                            <td>
+                                <span class="amount">KES {{ provider.amount|floatformat:0 }}</span>
+                            </td>
+                            <td>
+                                {% with score=provider.avg_score %}
+                                    {% if score >= 0.8 %}
+                                        <span class="risk-badge risk-critical">{{ score|floatformat:3 }}</span>
+                                    {% elif score >= 0.6 %}
+                                        <span class="risk-badge risk-high">{{ score|floatformat:3 }}</span>
+                                    {% elif score >= 0.3 %}
+                                        <span class="risk-badge risk-medium">{{ score|floatformat:3 }}</span>
+                                    {% else %}
+                                        <span class="risk-badge risk-low">{{ score|floatformat:3 }}</span>
+                                    {% endif %}
+                                {% endwith %}
+                            </td>
+                            <td>
+                                {% if provider.claims > 10 %}
+                                    <span class="badge bg-danger">High Risk</span>
+                                {% elif provider.claims > 5 %}
+                                    <span class="badge bg-warning">Medium Risk</span>
+                                {% else %}
+                                    <span class="badge bg-info">Low Risk</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4">
+                                <div class="no-data">
+                                    <i class="fas fa-chart-bar"></i>
+                                    <p class="text-muted mt-2">No provider data available</p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Fraudulent Claims -->
+    <div class="table-container fade-in">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <div>
+                <i class="fas fa-flag me-2"></i> Top Fraudulent Claims
+                <span class="badge badge-light ms-2">{{ stats.total_fraudulent_claims|default:0 }} cases</span>
+            </div>
+            <div class="d-flex gap-2">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="claimSearch" class="form-control form-control-sm" placeholder="Search claims...">
+                </div>
+                <a href="{% url 'fraud_rule_based' %}" class="btn btn-warning btn-sm">
+                    <i class="fas fa-chart-line me-1"></i> Analyze
+                </a>
+            </div>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Claim ID</th>
+                        <th>Member ID</th>
+                        <th>Provider</th>
+                        <th>Amount</th>
+                        <th>Service</th>
+                        <th>Diagnosis</th>
+                        <th>Risk Score</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for claim in investigative_claims %}
+                    <tr class="hover-lift {% if claim.fraud_status == 'rejected' %}confirmed-fraud{% endif %}">
+                        <td>
+                            <a href="{{ claim.investigation_url }}" class="claim-link">
+                                {{ claim.admit_id|truncatechars:12 }}
+                            </a>
+                        </td>
+                        <td><code>{{ claim.pol_id|default:"N/A"|truncatechars:8 }}</code></td>
+                        <td><span class="provider-tag">{{ claim.prov_name|default:"N/A" }}</span></td>
+                        <td><span class="amount">KES {{ claim.amount|default:0|floatformat:2 }}</span></td>
+                        <td><code class="text-muted">{{ claim.service_code|default:"N/A" }}</code></td>
+                        <td><small class="text-muted">{{ claim.icd10_code|default:"N/A" }}</small></td>
+                        <td>
+                            {% with score=claim.fraud_score|default:0 %}
+                                {% if score >= 0.8 %}
+                                    <span class="risk-badge risk-critical">{{ score|floatformat:3 }}</span>
+                                {% elif score >= 0.6 %}
+                                    <span class="risk-badge risk-high">{{ score|floatformat:3 }}</span>
+                                {% elif score >= 0.3 %}
+                                    <span class="risk-badge risk-medium">{{ score|floatformat:3 }}</span>
+                                {% else %}
+                                    <span class="risk-badge risk-low">{{ score|floatformat:3 }}</span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ claim.fraud_status }}">
+                                {{ claim.fraud_status|title }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ claim.investigation_url }}" class="btn btn-primary btn-sm">
+                                <i class="fas fa-search"></i> Review
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-4">
+                            <div class="no-data">
+                                <i class="fas fa-check-circle text-success"></i>
+                                <h6 class="text-success mt-2 mb-1">No Fraudulent Claims</h6>
+                                <p class="text-muted">All claims are cleared or below threshold</p>
+                                <a href="{% url 'fraud_rule_based' %}" class="btn btn-primary btn-sm mt-2">
+                                    <i class="fas fa-play-circle me-1"></i> Run Analysis
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Quick Actions & Stats -->
+    <div class="row mt-4 fade-in">
+        <div class="col-md-6">
+            <div class="card hover-lift">
+                <div class="card-header">
+                    <i class="fas fa-bolt me-2"></i> Quick Actions
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'fraud_rule_based' %}" class="btn btn-warning">
+                            <i class="fas fa-chart-line me-2"></i> New Analysis
+                        </a>
+                        <button class="btn btn-info" onclick="refreshDashboard()">
+                            <i class="fas fa-sync-alt me-2"></i> Refresh
+                        </button>
+                        <a href="{% url 'minet_suspicious_providers' %}" class="btn btn-primary">
+                            <i class="fas fa-chart-area me-2"></i> View Providers
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card hover-lift">
+                <div class="card-header">
+                    <i class="fas fa-chart-bar me-2"></i> Investigation Stats
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="fw-bold text-primary fs-3">{{ stats.total_under_investigation|default:0 }}</div>
+                            <small class="text-muted">Active</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="fw-bold text-success fs-3">{{ stats.total_cleared|default:0 }}</div>
+                            <small class="text-muted">Cleared</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="fw-bold text-danger fs-3">{{ stats.total_confirmed_fraud|default:0 }}</div>
+                            <small class="text-muted">Confirmed</small>
+                        </div>
+                    </div>
+                    <div class="progress mt-3">
+                        {% with total=stats.total_under_investigation|add:stats.total_cleared|add:stats.total_confirmed_fraud %}
+                            {% if total > 0 %}
+                                <div class="progress-bar bg-warning" style="width: {% widthratio stats.total_under_investigation total 100 %}%"></div>
+                                <div class="progress-bar bg-success" style="width: {% widthratio stats.total_cleared total 100 %}%"></div>
+                                <div class="progress-bar bg-danger" style="width: {% widthratio stats.total_confirmed_fraud total 100 %}%"></div>
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+                    <div class="mt-2 text-center">
+                        <small class="text-muted">Threshold: {{ threshold }} | Dataset: {{ stats.total_dataset_claims|default:0 }} claims</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize Charts
+    initCharts();
+    
+    // Search functionality
+    const searchInput = document.getElementById('claimSearch');
+    if (searchInput) {
+        let searchTimer;
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => {
+                const filter = this.value.toLowerCase();
+                const rows = document.querySelectorAll('.table tbody tr');
+                let visibleCount = 0;
+                
+                rows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    const isVisible = text.includes(filter);
+                    row.style.display = isVisible ? '' : 'none';
+                    if (isVisible) visibleCount++;
+                });
+                
+                // Update badge
+                const badge = document.querySelector('.card-header .badge');
+                if (badge) {
+                    badge.textContent = `${visibleCount} cases${filter ? ' found' : ''}`;
+                }
+            }, 300);
+        });
+    }
+    
+    // Auto-refresh every 60 seconds
+    setInterval(refreshDashboard, 60000);
+});
+
+function initCharts() {
+    // Status Distribution Chart
+    const statusCtx = document.getElementById('statusChart');
+    if (statusCtx) {
+        new Chart(statusCtx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: [
+                    {% for status in status_chart_data %}
+                        '{{ status.status|title }}'{% if not forloop.last %},{% endif %}
+                    {% endfor %}
+                ],
+                datasets: [{
+                    data: [
+                        {% for status in status_chart_data %}
+                            {{ status.count }}{% if not forloop.last %},{% endif %}
+                        {% endfor %}
+                    ],
+                    backgroundColor: ['#FBBF24', '#60A5FA', '#34D399', '#F87171', '#9CA3AF'],
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            usePointStyle: true
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Risk Distribution Chart
+    const riskCtx = document.getElementById('riskChart');
+    if (riskCtx) {
+        new Chart(riskCtx.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ['Critical', 'High', 'Medium', 'Low'],
+                datasets: [{
+                    label: 'Claims',
+                    data: [
+                        {{ risk_distribution.critical|default:0 }},
+                        {{ risk_distribution.high|default:0 }},
+                        {{ risk_distribution.medium|default:0 }},
+                        {{ risk_distribution.low|default:0 }}
+                    ],
+                    backgroundColor: ['#E30613', '#F87171', '#FBBF24', '#34D399'],
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            drawBorder: false
+                        },
+                        ticks: {
+                            precision: 0
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    }
+}
+
+function refreshDashboard() {
+    const loadingEl = document.createElement('div');
+    loadingEl.className = 'loading-spinner position-fixed';
+    loadingEl.style.cssText = 'top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999;';
+    document.body.appendChild(loadingEl);
+    
+    setTimeout(() => {
+        loadingEl.remove();
+        window.location.reload();
+    }, 500);
+}
+
+function showNotification(type, message) {
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alert.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    
+    const icons = {
+        'success': 'check-circle',
+        'error': 'exclamation-triangle',
+        'warning': 'exclamation-circle',
+        'info': 'info-circle'
+    };
+    
+    alert.innerHTML = `
+        <i class="fas fa-${icons[type]} me-2"></i>
+        <span>${message}</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alert);
+    
+    setTimeout(() => {
+        if (alert.parentNode) alert.remove();
+    }, 5000);
+}
+</script>
+{% endblock %}

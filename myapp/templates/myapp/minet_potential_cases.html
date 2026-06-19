@@ -1,0 +1,996 @@
+<!-- minet_potential_cases.html -->
+{% extends "base.html" %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Potential Cases - Minet Portal{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css">
+<style>
+    /* Your existing styles */
+    .content-header {
+        margin-bottom: 2rem;
+        border-bottom: 2px solid #e3e8ee;
+        padding-bottom: 0.5rem;
+    }
+    .content-header h1 {
+        color: #1BB64F;
+        font-weight: 700;
+        margin-bottom: 0.4rem;
+        font-size: 1.6rem;
+    }
+    .content-header p {
+        color: #666;
+        font-size: 0.95rem;
+    }
+    
+    .fraud-filters {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        align-items: flex-end;
+    }
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+    }
+    .filter-group label {
+        font-size: 0.85rem;
+        color: #555;
+        margin-bottom: 0.25rem;
+    }
+    .form-select {
+        padding: 0.45rem 1rem;
+        border-radius: 6px;
+        border: 1px solid #ddd;
+        background-color: #f9f9f9;
+        min-width: 150px;
+        transition: border 0.3s ease;
+    }
+    .form-select:focus {
+        outline: none;
+        border: 1px solid #1BB64F;
+        background-color: #fff;
+    }
+    .btn-apply {
+        background: #1BB64F;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        padding: 0.5rem 1.5rem;
+        font-weight: 500;
+        cursor: pointer;
+        height: 40px;
+        transition: background 0.3s ease;
+    }
+    .btn-apply:hover {
+        background: #159a40;
+    }
+    
+    .card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        margin-bottom: 2rem;
+        border: 1px solid #e3e8ee;
+    }
+    .card-header {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #e3e8ee;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .card-header h3 {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+    .card-body {
+        padding: 1.2rem 1.5rem;
+    }
+    
+    .btn-export {
+        background: #f0f7f2;
+        color: #1BB64F;
+        border: none;
+        border-radius: 6px;
+        padding: 0.5rem 1rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.3s ease;
+    }
+    .btn-export:hover {
+        background: #1BB64F;
+        color: white;
+    }
+    
+    .table-responsive {
+        overflow-x: auto;
+    }
+    .fraud-cases-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+    }
+    .fraud-cases-table th, 
+    .fraud-cases-table td {
+        padding: 0.75rem 1rem;
+        text-align: left;
+        border-bottom: 1px solid #e3e8ee;
+    }
+    .fraud-cases-table th {
+        background: #f7fdf9;
+        font-weight: 600;
+        color: #333;
+    }
+    .fraud-cases-table tr:hover {
+        background: #f0f7f2;
+    }
+    input[type="checkbox"] {
+        cursor: pointer;
+    }
+    
+    .risk-score {
+        --hue: calc((1 - var(--score)) * 120);
+        background: hsl(var(--hue), 80%, 90%);
+        color: hsl(var(--hue), 80%, 25%);
+        padding: 0.3rem 0.5rem;
+        border-radius: 4px;
+        font-weight: 600;
+        display: inline-block;
+        min-width: 50px;
+        text-align: center;
+        font-size: 0.85rem;
+    }
+    
+    .status-badge {
+        font-size: 0.75rem;
+        padding: 0.3rem 0.6rem;
+        border-radius: 4px;
+        font-weight: 500;
+    }
+    .status-badge.pending {
+        background: #fff3cd;
+        color: #856404;
+    }
+    .status-badge.under_review {
+        background: #cce7ff;
+        color: #004085;
+    }
+    .status-badge.approved {
+        background: #d4edda;
+        color: #155724;
+    }
+    .status-badge.rejected {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    
+    .btn-sm {
+        padding: 0.3rem 0.6rem;
+        font-size: 0.8rem;
+        border-radius: 4px;
+        cursor: pointer;
+        border: none;
+        transition: all 0.3s ease;
+    }
+    .btn-review {
+        background: #f0f7f2;
+        color: #1BB64F;
+    }
+    .btn-review:hover {
+        background: #1BB64F;
+        color: white;
+    }
+    .btn-approve {
+        background: #d4edda;
+        color: #155724;
+        margin-left: 0.5rem;
+    }
+    .btn-approve:hover {
+        background: #155724;
+        color: white;
+    }
+
+    /* Modal Styles */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1050;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: rgba(0,0,0,0.5);
+    }
+    .modal-dialog {
+        position: relative;
+        width: 90%;
+        max-width: 800px;
+        margin: 2rem auto;
+    }
+    .modal-content {
+        position: relative;
+        background-color: #fff;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        display: flex;
+        flex-direction: column;
+        max-height: 90vh;
+        overflow: hidden;
+    }
+    .modal-header {
+        padding: 1.5rem;
+        border-bottom: 1px solid #e3e8ee;
+        background: #f8f9fa;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .modal-header h4 {
+        margin: 0;
+        color: #1BB64F;
+        font-weight: 600;
+    }
+    .modal-body {
+        padding: 1.5rem;
+        overflow-y: auto;
+        flex: 1;
+    }
+    .modal-footer {
+        padding: 1rem 1.5rem;
+        border-top: 1px solid #e3e8ee;
+        background: #f8f9fa;
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+    .close {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        font-weight: bold;
+        cursor: pointer;
+        color: #666;
+    }
+    .close:hover {
+        color: #000;
+    }
+
+    /* Claim Details Styles */
+    .claim-details-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    .detail-section {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 8px;
+        border-left: 4px solid #1BB64F;
+    }
+    .detail-section h5 {
+        margin-top: 0;
+        margin-bottom: 1rem;
+        color: #1BB64F;
+        font-weight: 600;
+    }
+    .detail-item {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+    .detail-label {
+        font-weight: 600;
+        color: #555;
+    }
+    .detail-value {
+        color: #333;
+        text-align: right;
+    }
+
+    /* Review Actions */
+    .review-actions {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 8px;
+        margin-bottom: 2rem;
+    }
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    .btn-mark-fraud {
+        background: #dc3545;
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 500;
+    }
+    .btn-mark-clean {
+        background: #28a745;
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 500;
+    }
+    .review-notes {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        resize: vertical;
+        min-height: 100px;
+    }
+
+    /* Audit Trail */
+    .audit-trail {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 8px;
+    }
+    .audit-item {
+        padding: 1rem;
+        border-left: 3px solid #1BB64F;
+        background: white;
+        margin-bottom: 1rem;
+        border-radius: 0 6px 6px 0;
+    }
+    .audit-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+    }
+    .audit-user {
+        font-weight: 600;
+        color: #1BB64F;
+    }
+    .audit-time {
+        color: #666;
+        font-size: 0.85rem;
+    }
+    .audit-action {
+        color: #333;
+        margin-bottom: 0.25rem;
+    }
+
+    /* Notification Blink */
+    .notification-blink {
+        animation: blink 2s infinite;
+        background: #ffc107 !important;
+    }
+    @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+
+    .review-indicator {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 5px;
+    }
+    .review-indicator.under_review {
+        background: #007bff;
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.5); }
+        100% { transform: scale(1); }
+    }
+
+    @media (max-width: 768px) {
+        .fraud-filters {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .filter-group {
+            width: 100%;
+        }
+        .form-select {
+            width: 100%;
+        }
+        .action-buttons {
+            flex-direction: column;
+        }
+        .claim-details-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <h1><i class="fas fa-flag"></i> Potential Fraud Cases</h1>
+    <p>Detailed review of claims flagged as potentially fraudulent</p>
+</div>
+
+<!-- Tab Navigation -->
+<div style="display: flex; overflow-x: auto; gap: 0; margin-bottom: 0; scrollbar-width: none; border-bottom: 1px solid #e0e0e0; background: linear-gradient(to right, #f8f9fa, #f1f3f5);">
+    <!-- Your existing tabs -->
+    <a href=" " style="flex: 0 0 auto; padding: 1.2rem 2rem; background: {% if request.path == '/minet_forecast_volume/' %}#004b87{% else %}transparent{% endif %}; cursor: pointer; text-decoration: none; color: {% if request.path == '/minet_forecast_volume/' %}white{% else %}#004b87{% endif %}; border-right: 1px solid #e0e0e0; font-weight: 600; transition: all 0.3s ease; display: flex; align-items: center; gap: 0.8rem;">
+        <i class="fas fa-chart-line" style="font-size: 1.1rem"></i>
+        Risk Scores
+    </a>
+
+    <a href="{% url 'minet_suspicious_providers' %}" style="flex: 0 0 auto; padding: 1.2rem 2rem; background: {% if request.path == '/minet_suspicious_providers/' %}#004b87{% else %}transparent{% endif %}; cursor: pointer; text-decoration: none; color: {% if request.path == '/minet_suspicious_providers/' %}white{% else %}#004b87{% endif %}; border-right: 1px solid #e0e0e0; font-weight: 600; transition: all 0.3s ease; display: flex; align-items: center; gap: 0.8rem;">
+        <i class="fas fa-chart-area" style="font-size: 1.1rem"></i>
+        Suspicious providers
+    </a>
+
+    <a href="" style="flex: 0 0 auto; padding: 1.2rem 2rem; background: {% if request.path == '/minet_impact_simulation/' %}#004b87{% else %}transparent{% endif %}; cursor: pointer; text-decoration: none; color: {% if request.path == '/minet_impact_simulation/' %}white{% else %}#004b87{% endif %}; border-right: 1px solid #e0e0e0; font-weight: 600; transition: all 0.3s ease; display: flex; align-items: center; gap: 0.8rem;">
+        <i class="fas fa-cogs" style="font-size: 1.1rem"></i>
+        Diagnosis Patterns
+    </a>
+
+    <a href="{% url 'minet_monthly_trends' %}" style="flex: 0 0 auto; padding: 1.2rem 2rem; background: {% if request.path == '/minet_monthly_trends/' %}#004b87{% else %}transparent{% endif %}; cursor: pointer; text-decoration: none; color: {% if request.path == '/minet_monthly_trends/' %}white{% else %}#004b87{% endif %}; border-right: 1px solid #e0e0e0; font-weight: 600; transition: all 0.3s ease; display: flex; align-items: center; gap: 0.8rem;">
+        <i class="fas fa-lightbulb" style="font-size: 1.1rem"></i>
+        Monthly Trends
+    </a>
+
+    <a href="{% url 'minet_potential_cases' %}" style="flex: 0 0 auto; padding: 1.2rem 2rem; background: {% if request.path == '/minet_potential_cases/' %}#004b87{% else %}transparent{% endif %}; cursor: pointer; text-decoration: none; color: {% if request.path == '/minet_potential_cases/' %}white{% else %}#004b87{% endif %}; border-right: 1px solid #e0e0e0; font-weight: 600; transition: all 0.3s ease; display: flex; align-items: center; gap: 0.8rem;">
+        <i class="fas fa-lightbulb" style="font-size: 1.1rem"></i>
+        Potential Cases
+    </a>
+
+    <a href="#" style="flex: 0 0 auto; padding: 1.2rem 2rem; background: transparent; cursor: pointer; text-decoration: none; color: #004b87; border-right: 1px solid #e0e0e0; font-weight: 600; transition: all 0.3s ease; display: flex; align-items: center; gap: 0.8rem;">
+        <i class="fas fa-shield-alt" style="font-size: 1.1rem"></i>
+        Geospatial Heatmap
+    </a>
+</div>
+
+<div class="content-body">
+    <form method="get" class="fraud-filters">
+        <div class="filter-group">
+            <label for="date-range">Date Range:</label>
+            <select id="date-range" name="date_range" class="form-select" onchange="toggleCustomDate()">
+                {% for dr in date_ranges %}
+                <option value="{{ dr }}" {% if request.GET.date_range == dr %}selected{% endif %}>{{ dr }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Custom Range Date Pickers -->
+        <div class="filter-group" id="custom-date-fields" style="display: none;">
+            <label>Start Date:</label>
+            <input type="date" name="start_date" value="{{ request.GET.start_date }}">
+            <label>End Date:</label>
+            <input type="date" name="end_date" value="{{ request.GET.end_date }}">
+        </div>
+
+        <div class="filter-group">
+            <label for="risk-level">Risk Level:</label>
+            <select id="risk-level" name="risk_level" class="form-select">
+                {% for rl in risk_levels %}
+                <option value="{{ rl }}" {% if request.GET.risk_level == rl %}selected{% endif %}>{{ rl }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="provider-filter">Provider:</label>
+            <select id="provider-filter" name="provider" class="form-select">
+                {% for p in providers %}
+                    <option value="{{ p }}" {% if request.GET.provider == p %}selected{% endif %}>{{ p }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-apply">
+            <i class="fas fa-filter"></i> Apply Filters
+        </button>
+    </form>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>Flagged Claims</h3>
+            <div class="card-actions">
+                <button type="button" class="btn btn-export" onclick="exportTable()">
+                    <i class="fas fa-download"></i> Export
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="fraud-cases-table" id="fraudTable">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="select-all"></th>
+                            <th>Claim ID</th>
+                            <th>Date</th>
+                            <th>Member</th>
+                            <th>Provider</th>
+                            <th>Amount</th>
+                            <th>Risk Score</th>
+                            <th>Status</th>
+                            <th>Reviewed By</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for case in fraud_cases %}
+                        <tr id="claim-{{ case.claim_id }}" class="{% if case.fraud_status == 'under_review' %}notification-blink{% endif %}">
+                            <td><input type="checkbox" class="case-checkbox"></td>
+                            <td>{{ case.claim_id|default:"N/A" }}</td>
+                            <td>{{ case.date|date:"Y-m-d" }}</td>
+                            <td>{{ case.claim_me|default:"N/A" }}</td>
+                            <td>{{ case.provider_name|default:"N/A" }}</td>
+                            <td>KES {{ case.amount|floatformat:2 }}</td>
+                            <td>
+                                <div class="risk-score" style="--score: {{ case.fraud_score|default:0 }};">
+                                    {{ case.fraud_score|floatformat:2 }}
+                                </div>
+                            </td>
+                            <td>
+                                {% if case.fraud_status == 'pending' %}
+                                    <span class="status-badge pending">
+                                        <span class="review-indicator"></span>
+                                        Pending
+                                    </span>
+                                {% elif case.fraud_status == 'under_review' %}
+                                    <span class="status-badge under_review">
+                                        <span class="review-indicator under_review"></span>
+                                        Under Review
+                                    </span>
+                                {% elif case.fraud_status == 'approved' %}
+                                    <span class="status-badge approved">
+                                        <i class="fas fa-check"></i> Approved
+                                    </span>
+                                {% elif case.fraud_status == 'rejected' %}
+                                    <span class="status-badge rejected">
+                                        <i class="fas fa-times"></i> Fraud
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if case.reviewed_by %}
+                                    <small>{{ case.reviewed_by }}</small>
+                                {% else %}
+                                    <small>-</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-review" onclick="openClaimDetails('{{ case.claim_id }}')">
+                                    <i class="fas fa-search"></i> Review
+                                </button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="10" class="text-center">No potential fraud cases found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Claim Details Modal -->
+<div class="modal" id="claimModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4>Claim Review - <span id="modalClaimId"></span></h4>
+                <button type="button" class="close" onclick="closeClaimModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="claimDetailsContent">
+                    <!-- Content will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeClaimModal()">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentClaimId = null;
+
+    // Handle Select All checkboxes
+    document.getElementById('select-all').addEventListener('change', function() {
+        document.querySelectorAll('.case-checkbox').forEach(cb => cb.checked = this.checked);
+    });
+
+    // Export Table to CSV
+    function exportTable() {
+        let csv = [];
+        document.querySelectorAll("table tr").forEach(row => {
+            let cols = row.querySelectorAll("td, th");
+            let rowData = [];
+            cols.forEach(col => rowData.push(col.innerText.trim()));
+            csv.push(rowData.join(","));
+        });
+        let csvFile = new Blob([csv.join("\n")], { type: "text/csv" });
+        let link = document.createElement("a");
+        link.download = "potential_fraud_cases.csv";
+        link.href = window.URL.createObjectURL(csvFile);
+        link.click();
+    }
+
+    // Toggle Custom Date Range fields when "Custom Range" is selected
+    function toggleCustomDate() {
+        let dateRange = document.getElementById("date-range").value;
+        let customFields = document.getElementById("custom-date-fields");
+        customFields.style.display = (dateRange === "Custom Range") ? "flex" : "none";
+    }
+
+    // Open Claim Details Modal
+    function openClaimDetails(claimId) {
+        currentClaimId = claimId;
+        const modal = document.getElementById('claimModal');
+        const modalClaimId = document.getElementById('modalClaimId');
+        
+        modalClaimId.textContent = claimId;
+        
+        // Show loading
+        document.getElementById('claimDetailsContent').innerHTML = `
+            <div class="text-center">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p>Loading claim details...</p>
+            </div>
+        `;
+        
+        modal.style.display = 'block';
+        
+        // Fetch claim details
+        fetch(`/api/claims/${claimId}/`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    displayClaimDetails(data.claim);
+                } else {
+                    document.getElementById('claimDetailsContent').innerHTML = `
+                        <div class="alert alert-danger">
+                            Error loading claim details: ${data.error}
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                document.getElementById('claimDetailsContent').innerHTML = `
+                    <div class="alert alert-danger">
+                        Error: ${error.message}
+                    </div>
+                `;
+            });
+    }
+
+    // Display Claim Details in Modal
+    function displayClaimDetails(claim) {
+        const content = document.getElementById('claimDetailsContent');
+        
+        content.innerHTML = `
+            <div class="claim-details-grid">
+                <div class="detail-section">
+                    <h5><i class="fas fa-info-circle"></i> Basic Information</h5>
+                    <div class="detail-item">
+                        <span class="detail-label">Claim ID:</span>
+                        <span class="detail-value">${claim.admit_id}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Provider Date:</span>
+                        <span class="detail-value">${claim.claim_prov_date}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Member:</span>
+                        <span class="detail-value">${claim.claim_me}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Provider:</span>
+                        <span class="detail-value">${claim.prov_name}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Amount:</span>
+                        <span class="detail-value">KES ${claim.amount.toLocaleString()}</span>
+                    </div>
+                </div>
+                
+                <div class="detail-section">
+                    <h5><i class="fas fa-chart-line"></i> Risk Assessment</h5>
+                    <div class="detail-item">
+                        <span class="detail-label">Fraud Score:</span>
+                        <span class="detail-value">${claim.fraud_score.toFixed(2)}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Current Status:</span>
+                        <span class="detail-value">
+                            ${getStatusBadge(claim.fraud_status)}
+                        </span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Fraud Flag:</span>
+                        <span class="detail-value">
+                            ${claim.fraud_flag ? '<span class="badge bg-danger">FRAUD</span>' : '<span class="badge bg-success">CLEAN</span>'}
+                        </span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Reviewed By:</span>
+                        <span class="detail-value">${claim.reviewed_by || 'Not reviewed'}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Reviewed At:</span>
+                        <span class="detail-value">${claim.reviewed_at || 'Not reviewed'}</span>
+                    </div>
+                </div>
+                
+                <div class="detail-section">
+                    <h5><i class="fas fa-stethoscope"></i> Medical Details</h5>
+                    <div class="detail-item">
+                        <span class="detail-label">ICD10 Code:</span>
+                        <span class="detail-value">${claim.icd10_code}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Service Code:</span>
+                        <span class="detail-value">${claim.service_code}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Benefit:</span>
+                        <span class="detail-value">${claim.benefit}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Ailment:</span>
+                        <span class="detail-value">${claim.ailment}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Gender:</span>
+                        <span class="detail-value">${claim.gender}</span>
+                    </div>
+                </div>
+                
+                <div class="detail-section">
+                    <h5><i class="fas fa-user-tie"></i> Policy Information</h5>
+                    <div class="detail-item">
+                        <span class="detail-label">Policy Name:</span>
+                        <span class="detail-value">${claim.pol_name}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Dependent Type:</span>
+                        <span class="detail-value">${claim.dependent_type}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Cost Center:</span>
+                        <span class="detail-value">${claim.cost_center}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Quantity:</span>
+                        <span class="detail-value">${claim.quantity}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="review-actions">
+                <h5><i class="fas fa-clipboard-check"></i> Review Actions</h5>
+                <div class="action-buttons">
+                    <button type="button" class="btn-mark-fraud" onclick="markAsFraud()">
+                        <i class="fas fa-times"></i> Mark as Fraud
+                    </button>
+                    <button type="button" class="btn-mark-clean" onclick="markAsClean()">
+                        <i class="fas fa-check"></i> Mark as Clean
+                    </button>
+                </div>
+                <textarea class="review-notes" id="reviewNotes" placeholder="Add review notes...">${claim.review_notes || ''}</textarea>
+                <button type="button" class="btn btn-primary mt-2" onclick="saveReviewNotes()">
+                    <i class="fas fa-save"></i> Save Notes
+                </button>
+            </div>
+            
+            ${claim.audit_trail && claim.audit_trail.length > 0 ? `
+            <div class="audit-trail">
+                <h5><i class="fas fa-history"></i> Audit Trail</h5>
+                ${claim.audit_trail.map(audit => `
+                    <div class="audit-item">
+                        <div class="audit-header">
+                            <span class="audit-user">${audit.user}</span>
+                            <span class="audit-time">${audit.timestamp}</span>
+                        </div>
+                        <div class="audit-action">
+                            <strong>Action:</strong> ${formatAction(audit.action)} | 
+                            <strong>Status:</strong> ${audit.previous_status} → ${audit.new_status}
+                        </div>
+                        ${audit.notes ? `<div><strong>Notes:</strong> ${audit.notes}</div>` : ''}
+                    </div>
+                `).join('')}
+            </div>
+            ` : ''}
+        `;
+    }
+
+    function getStatusBadge(status) {
+        const badges = {
+            'pending': '<span class="status-badge pending">Pending</span>',
+            'under_review': '<span class="status-badge under_review">Under Review</span>',
+            'approved': '<span class="status-badge approved">Approved</span>',
+            'rejected': '<span class="status-badge rejected">Rejected</span>'
+        };
+        return badges[status] || '<span class="status-badge pending">Pending</span>';
+    }
+
+    function formatAction(action) {
+        const actions = {
+            'review_started': 'Review Started',
+            'mark_fraud': 'Marked as Fraud',
+            'mark_clean': 'Marked as Clean',
+            'add_notes': 'Notes Updated'
+        };
+        return actions[action] || action;
+    }
+
+    // Close Modal
+    function closeClaimModal() {
+        document.getElementById('claimModal').style.display = 'none';
+        // Refresh the table to show updated status
+        setTimeout(() => {
+            window.location.reload();
+        }, 500);
+    }
+
+    // Mark as Fraud
+    function markAsFraud() {
+        const notes = document.getElementById('reviewNotes').value;
+        
+        fetch('/fraud-detection/update-claim-status/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                claim_id: currentClaimId,
+                action: 'mark_fraud',
+                notes: notes
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Claim marked as fraud successfully!', 'success');
+                // Update the display
+                setTimeout(() => {
+                    closeClaimModal();
+                }, 1500);
+            } else {
+                showNotification('Error: ' + data.error, 'error');
+            }
+        })
+        .catch(error => {
+            showNotification('Error: ' + error.message, 'error');
+        });
+    }
+
+    // Mark as Clean
+    function markAsClean() {
+        const notes = document.getElementById('reviewNotes').value;
+        
+        fetch('/fraud-detection/update-claim-status/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                claim_id: currentClaimId,
+                action: 'mark_clean',
+                notes: notes
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Claim marked as clean successfully!', 'success');
+                // Update the display
+                setTimeout(() => {
+                    closeClaimModal();
+                }, 1500);
+            } else {
+                showNotification('Error: ' + data.error, 'error');
+            }
+        })
+        .catch(error => {
+            showNotification('Error: ' + error.message, 'error');
+        });
+    }
+
+    // Save Review Notes
+    function saveReviewNotes() {
+        const notes = document.getElementById('reviewNotes').value;
+        
+        fetch('/fraud-detection/update-claim-status/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                claim_id: currentClaimId,
+                action: 'add_notes',
+                notes: notes
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Notes saved successfully!', 'success');
+            } else {
+                showNotification('Error: ' + data.error, 'error');
+            }
+        })
+        .catch(error => {
+            showNotification('Error: ' + error.message, 'error');
+        });
+    }
+
+    // Utility function to get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Show notification
+    function showNotification(message, type) {
+        // You can implement a toast notification system here
+        alert(`${type.toUpperCase()}: ${message}`);
+    }
+
+    // Poll for recent reviews (optional - for real-time updates)
+    function pollRecentReviews() {
+        setInterval(() => {
+            fetch('/fraud-detection/recent-reviews/')
+                .then(response => response.json())
+                .then(data => {
+                    // Update UI with recent reviews if needed
+                    console.log('Recent reviews:', data.recent_reviews);
+                });
+        }, 30000); // Poll every 30 seconds
+    }
+
+    // Run on page load
+    document.addEventListener("DOMContentLoaded", function() {
+        toggleCustomDate();
+        
+        // Initialize DataTables if table exists
+        if ($.fn.DataTable.isDataTable('#fraudTable')) {
+            $('#fraudTable').DataTable().destroy();
+        }
+        
+        $('#fraudTable').DataTable({
+            pageLength: 10,
+            order: [[6, 'desc']], // Sort by risk score by default
+            dom: 'lftip'
+        });
+
+        // Start polling for updates
+        pollRecentReviews();
+    });
+</script>
+{% endblock %}

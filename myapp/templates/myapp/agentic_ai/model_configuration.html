@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Model Configuration - {{ block.super }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    .models-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .model-card {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 1.5rem;
+        box-shadow: var(--card-shadow);
+        border-left: 4px solid var(--primary);
+    }
+
+    .model-header {
+        display: flex;
+        justify-content: between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .model-name {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: var(--text-main);
+    }
+
+    .model-type {
+        padding: 0.3rem 0.8rem;
+        background: var(--accent-light);
+        color: var(--accent);
+        border-radius: 15px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .model-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin: 1rem 0;
+    }
+
+    .stat-item {
+        text-align: center;
+    }
+
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--primary);
+    }
+
+    .stat-label {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+    }
+
+    .config-section {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 1.5rem;
+        box-shadow: var(--card-shadow);
+        margin-bottom: 2rem;
+    }
+
+    .config-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .config-item {
+        padding: 1rem;
+        background: var(--primary-light);
+        border-radius: var(--border-radius);
+        text-align: center;
+    }
+
+    .btn-train {
+        background: linear-gradient(to right, var(--primary), var(--primary-dark));
+        color: white;
+        border: none;
+        padding: 0.8rem 1.5rem;
+        border-radius: var(--border-radius);
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-train:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(227, 6, 19, 0.3);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <div class="page-header">
+        <h1>Model Configuration</h1>
+        <p>Manage and configure your AI models</p>
+    </div>
+
+    <!-- Available Models -->
+    <div class="config-section">
+        <h2>Available Models</h2>
+        <div class="models-grid">
+            {% for model in available_models %}
+            <div class="model-card">
+                <div class="model-header">
+                    <div class="model-name">{{ model.name }}</div>
+                    <div class="model-type">{{ model.type|title }}</div>
+                </div>
+                <div class="model-stats">
+                    <div class="stat-item">
+                        <div class="stat-value">{{ model.accuracy }}</div>
+                        <div class="stat-label">Accuracy</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">{{ model.status|title }}</div>
+                        <div class="stat-label">Status</div>
+                    </div>
+                </div>
+                <button class="btn-train" onclick="trainModel('{{ model.name }}')">
+                    <i class="fas fa-cogs"></i> Configure
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Training Configuration -->
+    <div class="config-section">
+        <h2>Training Configuration</h2>
+        <div class="config-grid">
+            <div class="config-item">
+                <h4>Batch Size</h4>
+                <select class="config-select">
+                    {% for size in training_configs.batch_size %}
+                    <option value="{{ size }}">{{ size }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="config-item">
+                <h4>Learning Rate</h4>
+                <select class="config-select">
+                    {% for rate in training_configs.learning_rate %}
+                    <option value="{{ rate }}">{{ rate }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="config-item">
+                <h4>Epochs</h4>
+                <select class="config-select">
+                    {% for epoch in training_configs.epochs %}
+                    <option value="{{ epoch }}">{{ epoch }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <button class="btn-train" style="margin-top: 1rem;" onclick="startTraining()">
+            <i class="fas fa-play"></i> Start Training
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function trainModel(modelName) {
+        fetch('/train-model-ajax/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: `model_name=${modelName}&config=${JSON.stringify({})}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert(`Training started for ${modelName}`);
+        });
+    }
+
+    function startTraining() {
+        const config = {
+            batch_size: document.querySelector('select:nth-child(1)').value,
+            learning_rate: document.querySelector('select:nth-child(2)').value,
+            epochs: document.querySelector('select:nth-child(3)').value
+        };
+
+        // Start training process
+        alert('Training started with configuration: ' + JSON.stringify(config));
+    }
+</script>
+{% endblock %}

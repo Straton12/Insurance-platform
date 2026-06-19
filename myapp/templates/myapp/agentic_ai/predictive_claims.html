@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Predictive Claims - {{ block.super }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 1.5rem;
+        box-shadow: var(--card-shadow);
+        text-align: center;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-label {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+    }
+
+    .predictions-table {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+    }
+
+    .table-header {
+        background: var(--primary-light);
+        padding: 1rem 1.5rem;
+        font-weight: 600;
+        color: var(--text-main);
+    }
+
+    .table-content {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+
+    .prediction-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--sidebar-border);
+        align-items: center;
+    }
+
+    .prediction-row:last-child {
+        border-bottom: none;
+    }
+
+    .risk-high {
+        color: var(--primary);
+        font-weight: 600;
+    }
+
+    .risk-medium {
+        color: var(--warning);
+        font-weight: 600;
+    }
+
+    .risk-low {
+        color: var(--success);
+        font-weight: 600;
+    }
+
+    .probability-bar {
+        width: 100%;
+        height: 8px;
+        background: var(--sidebar-border);
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    .probability-fill {
+        height: 100%;
+        background: linear-gradient(to right, var(--success), var(--warning), var(--primary));
+    }
+
+    .analysis-controls {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 1.5rem;
+        box-shadow: var(--card-shadow);
+        margin-bottom: 2rem;
+    }
+
+    .control-group {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-analyze {
+        background: linear-gradient(to right, var(--primary), var(--primary-dark));
+        color: white;
+        border: none;
+        padding: 0.8rem 1.5rem;
+        border-radius: var(--border-radius);
+        cursor: pointer;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <div class="page-header">
+        <h1>Predictive Claims & Fraud Detection</h1>
+        <p>AI-powered analysis of claims for fraud detection and risk assessment</p>
+    </div>
+
+    <!-- Prediction Statistics -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ prediction_stats.total_claims_analyzed }}</div>
+            <div class="stat-label">Total Claims Analyzed</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ prediction_stats.fraud_predictions }}</div>
+            <div class="stat-label">Fraud Predictions</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ prediction_stats.high_risk_claims }}</div>
+            <div class="stat-label">High Risk Claims</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ prediction_stats.avg_confidence }}</div>
+            <div class="stat-label">Average Confidence</div>
+        </div>
+    </div>
+
+    <!-- Analysis Controls -->
+    <div class="analysis-controls">
+        <h3>Real-time Analysis</h3>
+        <div class="control-group">
+            <select class="config-select">
+                <option value="all">All Claims</option>
+                <option value="recent">Recent Claims (30 days)</option>
+                <option value="high_value">High Value Claims</option>
+            </select>
+            <select class="config-select">
+                <option value="all_models">All Models</option>
+                <option value="fraud_only">Fraud Detection Only</option>
+                <option value="risk_only">Risk Assessment Only</option>
+            </select>
+            <button class="btn-analyze" onclick="runAnalysis()">
+                <i class="fas fa-play"></i> Run Analysis
+            </button>
+        </div>
+    </div>
+
+    <!-- Recent Predictions -->
+    <div class="predictions-table">
+        <div class="table-header">
+            Recent Predictions
+        </div>
+        <div class="table-content">
+            {% for prediction in recent_predictions %}
+            <div class="prediction-row">
+                <div class="claim-id">{{ prediction.claim_id }}</div>
+                <div class="probability">
+                    <div class="probability-bar">
+                        <div class="probability-fill" style="width: {{ prediction.probability|floatformat:2 }}%"></div>
+                    </div>
+                    <small>{{ prediction.probability|floatformat:2 }}%</small>
+                </div>
+                <div class="risk-level {{ prediction.status|lower|cut:' ' }}-risk">
+                    {{ prediction.status }}
+                </div>
+                <div class="timestamp">{{ prediction.timestamp }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function runAnalysis() {
+        const claimFilter = document.querySelector('select:nth-child(1)').value;
+        const modelFilter = document.querySelector('select:nth-child(2)').value;
+        
+        // Simulate analysis
+        alert(`Running analysis with filters: ${claimFilter}, ${modelFilter}`);
+        
+        // In real implementation, this would make an AJAX call to backend
+        fetch('/run-analysis/', {
+            method: 'POST',
+            body: JSON.stringify({
+                claim_filter: claimFilter,
+                model_filter: modelFilter
+            })
+        });
+    }
+</script>
+{% endblock %}

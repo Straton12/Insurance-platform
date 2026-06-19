@@ -1,0 +1,1033 @@
+{% extends 'myapp/base1.html' %}
+{% load humanize %}
+{% block title %}Safaricom Home{% endblock %}
+
+{% block head %}
+{{ block.super }}
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<style>
+:root {
+    --safaricom-green: #1BB64F;
+    --safaricom-dark-green: #00A651;
+    --safaricom-light-green: #E8F5E9;
+    --safaricom-gray: #F8F9FA;
+    --safaricom-dark-gray: #495057;
+    --safaricom-border: #E0E0E0;
+    --safaricom-card-shadow: 0 4px 12px rgba(27, 182, 79, 0.08);
+    --safaricom-hover-shadow: 0 8px 24px rgba(136, 169, 147, 0.12);
+    --transition-speed: 0.3s;
+}
+
+body {
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    background-color: #f7fdf9;
+    color: #333;
+    line-height: 1.6;
+}
+
+.dashboard-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+    padding: 30px;
+    max-width: 1800px;
+    margin: 0 auto;
+}
+
+.dashboard-card {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: var(--safaricom-card-shadow);
+    padding: 24px;
+    transition: all var(--transition-speed);
+    border: 1px solid rgba(27, 182, 79, 0.05);
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.dashboard-card:hover {
+    box-shadow: var(--safaricom-hover-shadow);
+    transform: translateY(-3px);
+}
+
+.dashboard-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: linear-gradient(to bottom, var(--safaricom-green), var(--safaricom-dark-green));
+}
+
+.card-header {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+    color: var(--safaricom-green);
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--safaricom-border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.card-header i {
+    font-size: 1.1rem;
+}
+
+.chart-insight {
+    background: #f8fcf9;
+    padding: 15px;
+    border-radius: 8px;
+    margin: 10px 0;
+    border-left: 4px solid var(--safaricom-green);
+}
+
+.chart-insight h5 {
+    margin: 0 0 8px 0;
+    color: var(--safaricom-green);
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.chart-insight p {
+    margin: 0 0 10px 0;
+    color: #555;
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.insight-list {
+    margin: 0;
+    padding-left: 16px;
+    font-size: 0.8rem;
+    color: #666;
+}
+
+.insight-list li {
+    margin-bottom: 4px;
+}
+
+.table-container {
+    margin-top: 1rem;
+    overflow-x: auto;
+    border-radius: 8px;
+    border: 1px solid var(--safaricom-border);
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+    text-align: left;
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--safaricom-border);
+    font-size: 0.95rem;
+}
+
+.data-table th {
+    background-color: #f4f8f6;
+    font-weight: 600;
+    color: var(--safaricom-dark-gray);
+}
+
+.data-table tr:last-child td {
+    border-bottom: none;
+}
+
+.data-table tr:hover {
+    background-color: rgba(27, 182, 79, 0.03);
+}
+
+.stats-container {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 20px;
+    padding: 0 30px;
+    margin-bottom: 30px;
+    max-width: 1800px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.stat-card {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: var(--safaricom-card-shadow);
+    padding: 20px;
+    text-align: center;
+    transition: all var(--transition-speed);
+    border: 1px solid rgba(27, 182, 79, 0.05);
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card:hover {
+    box-shadow: var(--safaricom-hover-shadow);
+    transform: translateY(-3px);
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(to right, var(--safaricom-green), var(--safaricom-dark-green));
+}
+
+.stat-label {
+    font-size: 0.95rem;
+    color: #666;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.stat-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--safaricom-green);
+    margin-bottom: 5px;
+}
+
+.stat-subtext {
+    font-size: 0.85rem;
+    color: #888;
+}
+
+.chart-container {
+    height: 400px;
+    width: 100%;
+    flex-grow: 1;
+}
+
+.no-data-message {
+    text-align: center;
+    padding: 50px 20px;
+    color: #777;
+    font-style: italic;
+}
+
+/* === Date Filter & Export Styling === */
+.date-filter-wrapper {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f4f8f6;
+    padding: 1rem 1.5rem;
+    border-radius: 12px;
+    margin: 0 30px 25px 30px;
+    flex-wrap: wrap;
+    gap: 1rem;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    border: 1px solid rgba(27, 182, 79, 0.1);
+    max-width: 1800px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.date-filter {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+}
+
+.date-filter label {
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: var(--safaricom-green);
+}
+
+.date-filter input[type="date"] {
+    padding: 0.5rem 0.8rem;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    outline: none;
+    transition: all 0.3s ease;
+    font-family: 'Inter', sans-serif;
+}
+
+.date-filter input[type="date"]:focus {
+    border-color: var(--safaricom-green);
+    box-shadow: 0 0 5px rgba(27,182,79,0.3);
+}
+
+.btn-apply, .btn-reset, .btn-export {
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.3s ease;
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-apply {
+    background-color: var(--safaricom-green);
+    color: white;
+}
+
+.btn-apply:hover {
+    background-color: var(--safaricom-dark-green);
+    transform: translateY(-2px);
+}
+
+.btn-reset {
+    background-color: #f0f0f0;
+    color: #444;
+}
+
+.btn-reset:hover {
+    background-color: #e2e2e2;
+    transform: translateY(-2px);
+}
+
+.btn-export {
+    background-color: #007bff;
+    color: white;
+}
+
+.btn-export:hover {
+    background-color: #0069d9;
+    transform: translateY(-2px);
+}
+
+.filter-active-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background-color: rgba(27, 182, 79, 0.1);
+    color: var(--safaricom-green);
+    border-radius: 8px;
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+/* Login Message */
+.login-success {
+    background: linear-gradient(90deg, var(--safaricom-green) 0%, var(--safaricom-dark-green) 100%);
+    color: #fff;
+    font-size: 1.15rem;
+    font-weight: 600;
+    padding: 1.1em 1.5em;
+    border-radius: 12px;
+    margin: 0 auto 2.5rem auto;
+    max-width: 500px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(27,182,79,0.2);
+    letter-spacing: 0.01em;
+}
+
+/* Header */
+.dashboard-header {
+    padding: 1.5rem 2rem;
+    background-color: #ffffff;
+    text-align: center;
+    border-bottom: 1px solid var(--safaricom-border);
+    margin-bottom: 1.5rem;
+}
+
+.dashboard-title {
+    color: var(--safaricom-green);
+    font-size: 2rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.dashboard-subtitle {
+    font-size: 1rem;
+    color: #555;
+    margin: 0.5rem 0 0 0;
+}
+
+/* Data Summary Bar */
+.data-summary-bar {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    background: #f1f3f5;
+    padding: 1rem 1.5rem;
+    margin: 1rem auto;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    color: #444;
+    max-width: 1000px;
+    border: 1px solid rgba(0,0,0,0.05);
+}
+
+.data-summary-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.data-summary-item strong {
+    color: var(--safaricom-green);
+}
+
+footer {
+    background-color: #f8f9fa;
+    color: #333;
+    text-align: center;
+    padding: 1.5rem 0;
+    font-size: 0.9rem;
+    border-top: 1px solid var(--safaricom-border);
+    margin-top: 3rem;
+    width: 100%;
+}
+
+footer a {
+    color: var(--safaricom-green);
+    text-decoration: none;
+    margin: 0 8px;
+    transition: all var(--transition-speed);
+}
+
+footer a:hover {
+    text-decoration: underline;
+    color: var(--safaricom-dark-green);
+}
+
+/* Layout adjustments for 3-column grid */
+.full-width-card {
+    grid-column: 1 / -1;
+}
+
+.two-column-card {
+    grid-column: span 2;
+}
+
+@media (max-width: 1400px) {
+    .dashboard-container {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .two-column-card {
+        grid-column: span 2;
+    }
+    
+    .stats-container {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 992px) {
+    .dashboard-container {
+        grid-template-columns: 1fr;
+        padding: 20px;
+    }
+    
+    .two-column-card {
+        grid-column: 1;
+    }
+    
+    .stats-container {
+        grid-template-columns: repeat(2, 1fr);
+        padding: 0 20px;
+    }
+
+    .date-filter-wrapper {
+        margin: 0 20px 25px 20px;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .data-summary-bar {
+        flex-direction: column;
+        gap: 0.8rem;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 576px) {
+    .dashboard-header {
+        padding: 1rem;
+    }
+    
+    .dashboard-title {
+        font-size: 1.5rem;
+    }
+    
+    .stat-value {
+        font-size: 1.5rem;
+    }
+    
+    .stats-container {
+        grid-template-columns: 1fr;
+    }
+    
+    .date-filter {
+        flex-direction: column;
+        align-items: flex-start;
+        width: 100%;
+    }
+    
+    .date-filter input[type="date"] {
+        width: 100%;
+    }
+}
+
+/* Improve chart axis labels */
+ .js-plotly-plot .plotly .xaxis-title, 
+ .js-plotly-plot .plotly .yaxis-title {
+    font-weight: 600;
+    font-size: 12px;
+    color: #333;
+}
+
+/* Reduce sunburst font sizes */
+ .sunburstpath text {
+    font-size: 10px !important;
+}
+
+/* Better hover labels */
+ .hovertext {
+    font-size: 12px !important;
+    font-family: 'Inter', sans-serif !important;
+}
+
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.8);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+.loading-spinner {
+    border: 5px solid #f3f3f3;
+    border-top: 5px solid var(--safaricom-green);
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+</style>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-spinner"></div>
+</div>
+
+<!-- Login Message -->
+<div class="login-success">
+  Welcome, <span style="font-weight:800;">{{ username }}</span>!
+</div>
+
+<!-- Header -->
+<div class="dashboard-header">
+  <h1 class="dashboard-title">Claims Analytics Dashboard</h1>
+  <p class="dashboard-subtitle">Comprehensive overview of claims data with interactive insights</p>
+</div>
+
+<!-- Data Summary Bar -->
+<div class="data-summary-bar">
+  <div class="data-summary-item">
+    <i class="fas fa-chart-bar" style="color: var(--safaricom-green);"></i>
+    <div><strong>Total Claims:</strong> {{ visualizations.summary_stats.total_claims|intcomma }}</div>
+  </div>
+  <div class="data-summary-item">
+    <i class="fas fa-check-circle" style="color: var(--safaricom-green);"></i>
+    <div><strong>Cleaned Records:</strong> {{ visualizations.debug.cleaned_records|intcomma }}</div>
+  </div>
+  <div class="data-summary-item">
+    <i class="fas fa-calendar-alt" style="color: var(--safaricom-green);"></i>
+    <div>
+      <strong>Date Range:</strong>
+      {% if visualizations.debug.min_date and visualizations.debug.max_date %}
+        {{ visualizations.debug.min_date|date:"Y-m-d" }} - {{ visualizations.debug.max_date|date:"Y-m-d" }}
+      {% else %}
+        No valid date range
+      {% endif %}
+    </div>
+  </div>
+  {% if visualizations.debug.applied_filters.has_filters %}
+  <div class="data-summary-item">
+    <i class="fas fa-filter" style="color: var(--safaricom-green);"></i>
+    <div><strong>Filter Active:</strong> {{ visualizations.debug.applied_filters.start_date|default:"" }} to {{ visualizations.debug.applied_filters.end_date|default:"" }}</div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Date Filter Section -->
+<div class="date-filter-wrapper">
+  <div class="date-filter">
+    <label for="startDate">From:</label>
+    <input type="date" id="startDate" value="{{ visualizations.debug.applied_filters.start_date|default:'' }}">
+    <label for="endDate">To:</label>
+    <input type="date" id="endDate" value="{{ visualizations.debug.applied_filters.end_date|default:'' }}">
+    <button id="applyDateFilter" class="btn-apply">
+      <i class="fas fa-filter"></i> Apply Filters
+    </button>
+    <button id="resetDateFilter" class="btn-reset">
+      <i class="fas fa-redo"></i> Reset
+    </button>
+    {% if visualizations.debug.applied_filters.has_filters %}
+    <div class="filter-active-indicator">
+      <i class="fas fa-check-circle"></i> Filters Active
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Summary Statistics -->
+<div class="stats-container">
+  <div class="stat-card">
+    <div class="stat-label">Total Claims</div>
+    <div class="stat-value">{{ visualizations.summary_stats.total_claims|intcomma }}</div>
+    <div class="stat-subtext">Unique claim submissions</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Total Amount</div>
+    <div class="stat-value">KES {{ visualizations.summary_stats.total_amount|floatformat:0|intcomma }}</div>
+    <div class="stat-subtext">Total value of claims</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Average Claim</div>
+    <div class="stat-value">KES {{ visualizations.summary_stats.avg_claim|floatformat:0|intcomma }}</div>
+    <div class="stat-subtext">Per member</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Unique Members</div>
+    <div class="stat-value">{{ visualizations.summary_stats.unique_members|intcomma }}</div>
+    <div class="stat-subtext">Members with claims</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Providers</div>
+    <div class="stat-value">{{ visualizations.summary_stats.unique_providers|intcomma }}</div>
+    <div class="stat-subtext">Healthcare providers</div>
+  </div>
+</div>
+
+<!-- Dashboard Columns -->
+<div class="dashboard-container">
+  <!-- Claims Over Time Chart with Trend Lines -->
+  <div class="dashboard-card full-width-card">
+    <div class="card-header">
+      <i class="fas fa-chart-line"></i> 
+      {% if visualizations.debug.applied_filters.has_filters %}
+        Filtered Claims Over Time (with Trend Analysis)
+      {% else %}
+        Claims Trend Analysis
+      {% endif %}
+    </div>
+    <div class="chart-insight">
+      <h5>{{ visualizations.chart_insights.claims_time_chart.title }}</h5>
+      <p>{{ visualizations.chart_insights.claims_time_chart.description }}</p>
+      <ul class="insight-list">
+        {% for insight in visualizations.chart_insights.claims_time_chart.key_insights %}
+        <li>{{ insight }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="chart-container">
+      {% if visualizations.claims_time_chart %}
+        {{ visualizations.claims_time_chart|safe }}
+      {% else %}
+        <div class="no-data-message">No claims data available for the selected period</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Lorenz Chart Card -->
+  <div class="dashboard-card">
+    <div class="card-header">
+      <i class="fas fa-chart-pie"></i> Claims Distribution Equity
+    </div>
+    <div class="chart-insight">
+      <h5>{{ visualizations.chart_insights.lorenz_chart.title }}</h5>
+      <p>{{ visualizations.chart_insights.lorenz_chart.description }}</p>
+      <ul class="insight-list">
+        {% for insight in visualizations.chart_insights.lorenz_chart.key_insights %}
+        <li>{{ insight }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="chart-container">
+      {% if visualizations.lorenz_chart %}
+        {{ visualizations.lorenz_chart|safe }}
+      {% else %}
+        <div class="no-data-message">No provider distribution data available</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Benefit Category Chart -->
+  <div class="dashboard-card">
+    <div class="card-header">
+      <i class="fas fa-tags"></i> Benefit Category Spending
+    </div>
+    <div class="chart-insight">
+      <h5>{{ visualizations.chart_insights.category_amounts.title }}</h5>
+      <p>{{ visualizations.chart_insights.category_amounts.description }}</p>
+      <ul class="insight-list">
+        {% for insight in visualizations.chart_insights.category_amounts.key_insights %}
+        <li>{{ insight }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="chart-container">
+      {% if visualizations.category_amounts %}
+        {{ visualizations.category_amounts|safe }}
+      {% else %}
+        <div class="no-data-message">No category data available</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Sunburst Chart -->
+  <div class="dashboard-card">
+    <div class="card-header">
+      <i class="fas fa-circle-notch"></i> Detailed Benefit Breakdown
+    </div>
+    <div class="chart-insight">
+      <h5>{{ visualizations.chart_insights.sunburst.title }}</h5>
+      <p>{{ visualizations.chart_insights.sunburst.description }}</p>
+      <ul class="insight-list">
+        {% for insight in visualizations.chart_insights.sunburst.key_insights %}
+        <li>{{ insight }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="chart-container">
+      {% if visualizations.sunburst %}
+        <div id="sunburst-chart">{{ visualizations.sunburst|safe }}</div>
+      {% else %}
+        <div class="no-data-message">No detailed breakdown data available</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Top Providers Chart -->
+  <div class="dashboard-card two-column-card">
+    <div class="card-header">
+      <i class="fas fa-hospital"></i> Top Healthcare Providers
+    </div>
+    <div class="chart-insight">
+      <h5>{{ visualizations.chart_insights.top_providers.title }}</h5>
+      <p>{{ visualizations.chart_insights.top_providers.description }}</p>
+      <ul class="insight-list">
+        {% for insight in visualizations.chart_insights.top_providers.key_insights %}
+        <li>{{ insight }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="chart-container">
+      {% if visualizations.top_providers %}
+        {{ visualizations.top_providers|safe }}
+      {% else %}
+        <div class="no-data-message">No provider data available</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Top Claimants Table -->
+  <div class="dashboard-card">
+    <div class="card-header">
+      <i class="fas fa-table"></i> Top Claimants Overview
+    </div>
+    <div class="chart-insight">
+      <h5>👤 Member Claim Analysis</h5>
+      <p>This table shows members with the highest total claim amounts. Understanding high-utilization patterns helps in designing targeted member support programs and cost management strategies.</p>
+      <ul class="insight-list">
+        <li>Identify members needing care management support</li>
+        <li>Monitor high-cost cases for early intervention</li>
+        <li>Understand utilization patterns across member base</li>
+      </ul>
+    </div>
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Member ID</th>
+            <th>Total Amount (KES)</th>
+            <th>Claim Count</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for claimant in visualizations.top_claimants_table %}
+          <tr>
+            <td>{{ claimant.claim_me }}</td>
+            <td>{{ claimant.total_amount|floatformat:0|intcomma }}</td>
+            <td>{{ claimant.claim_count }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="3" style="text-align: center;">No claimant data available for the selected period</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Claim Frequency Distribution -->
+  <div class="dashboard-card full-width-card">
+    <div class="card-header">
+      <i class="fas fa-wave-square"></i> Member Claim Frequency
+    </div>
+    <div class="chart-insight">
+      <h5>{{ visualizations.chart_insights.claim_freq.title }}</h5>
+      <p>{{ visualizations.chart_insights.claim_freq.description }}</p>
+      <ul class="insight-list">
+        {% for insight in visualizations.chart_insights.claim_freq.key_insights %}
+        <li>{{ insight }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="chart-container">
+      {% if visualizations.claim_freq %}
+        {{ visualizations.claim_freq|safe }}
+      {% else %}
+        <div class="no-data-message">No frequency data available</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<footer>
+  © 2025 Powered by Virtual Analytics, All Rights Reserved |
+  <a href="https://www.virtualanalytics.co.ke/" target="_blank">Virtual Analytics</a> |
+  <a href="">Terms & Conditions</a> |
+  <a href="#">Privacy Policy</a>
+</footer>
+
+<script>
+// ===== IMPROVED DATE FILTER FUNCTIONALITY =====
+document.addEventListener('DOMContentLoaded', function() {
+    // Show loading state
+    function showLoading() {
+        document.getElementById('loadingOverlay').style.display = 'flex';
+    }
+    
+    // Hide loading state
+    function hideLoading() {
+        document.getElementById('loadingOverlay').style.display = 'none';
+    }
+    
+    // Set max date to today for end date filter
+    const today = new Date().toISOString().split('T')[0];
+    const endDateInput = document.getElementById('endDate');
+    const startDateInput = document.getElementById('startDate');
+    
+    if (endDateInput) {
+        endDateInput.max = today;
+    }
+    
+    // Set max for start date based on end date if end date is set
+    if (startDateInput && endDateInput && endDateInput.value) {
+        startDateInput.max = endDateInput.value;
+    }
+    
+    // Update max dates when values change
+    if (endDateInput) {
+        endDateInput.addEventListener('change', function() {
+            if (startDateInput) {
+                startDateInput.max = this.value;
+                // If start date is after new end date, clear it
+                if (startDateInput.value && startDateInput.value > this.value) {
+                    startDateInput.value = '';
+                }
+            }
+        });
+    }
+    
+    if (startDateInput) {
+        startDateInput.addEventListener('change', function() {
+            if (endDateInput && endDateInput.value && this.value > endDateInput.value) {
+                alert('Start date cannot be after end date');
+                this.value = '';
+            }
+        });
+    }
+    
+    // Apply filter functionality
+    document.getElementById('applyDateFilter').addEventListener('click', function() {
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        
+        // Validate dates
+        if (startDate && endDate && startDate > endDate) {
+            alert('Start date cannot be after end date');
+            return;
+        }
+        
+        showLoading();
+        
+        // Build URL with parameters
+        const url = new URL(window.location.href);
+        if (startDate) {
+            url.searchParams.set('start_date', startDate);
+        } else {
+            url.searchParams.delete('start_date');
+        }
+        
+        if (endDate) {
+            url.searchParams.set('end_date', endDate);
+        } else {
+            url.searchParams.delete('end_date');
+        }
+        
+        // Reload page with filters
+        window.location.href = url.toString();
+    });
+    
+    // Reset filter functionality
+    document.getElementById('resetDateFilter').addEventListener('click', function() {
+        showLoading();
+        // Clear dates and reload without filters
+        const url = new URL(window.location.href);
+        url.searchParams.delete('start_date');
+        url.searchParams.delete('end_date');
+        window.location.href = url.toString();
+    });
+    
+    // Keyboard shortcuts for filters
+    document.addEventListener('keydown', function(e) {
+        // Ctrl + Enter to apply filters
+        if (e.ctrlKey && e.key === 'Enter') {
+            const applyBtn = document.getElementById('applyDateFilter');
+            if (applyBtn) {
+                e.preventDefault();
+                applyBtn.click();
+            }
+        }
+        
+        // Escape to reset filters
+        if (e.key === 'Escape') {
+            const resetBtn = document.getElementById('resetDateFilter');
+            if (resetBtn && (document.getElementById('startDate').value || document.getElementById('endDate').value)) {
+                e.preventDefault();
+                resetBtn.click();
+            }
+        }
+    });
+    
+    // Show current filter status
+    const urlParams = new URLSearchParams(window.location.search);
+    const startDate = urlParams.get('start_date');
+    const endDate = urlParams.get('end_date');
+    
+    if (startDate || endDate) {
+        console.log('Filters active:', { startDate, endDate });
+    }
+    
+    // Add interactivity to cards
+    document.querySelectorAll('.dashboard-card').forEach(card => {
+        card.addEventListener('mouseenter', () => {
+            card.style.transform = 'translateY(-5px)';
+        });
+        
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Add animation to stat cards
+    document.querySelectorAll('.stat-card').forEach(card => {
+        card.addEventListener('mouseenter', () => {
+            card.style.transform = 'translateY(-5px)';
+        });
+        
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Improve all chart axis labels dynamically
+    setTimeout(() => {
+        document.querySelectorAll('.js-plotly-plot').forEach(chart => {
+            // Ensure proper axis labels
+            const xAxisTitles = chart.querySelectorAll('.xtitle');
+            const yAxisTitles = chart.querySelectorAll('.ytitle');
+            
+            xAxisTitles.forEach(title => {
+                title.style.fontWeight = '600';
+                title.style.fontSize = '12px';
+            });
+            
+            yAxisTitles.forEach(title => {
+                title.style.fontWeight = '600';
+                title.style.fontSize = '12px';
+            });
+        });
+        
+        // Reduce sunburst chart font sizes
+        const sunburstChart = document.querySelector('#sunburst-chart');
+        if (sunburstChart) {
+            setTimeout(() => {
+                const textElements = sunburstChart.querySelectorAll('text');
+                textElements.forEach(text => {
+                    if (text.getAttribute('data-notex') === '1') {
+                        text.style.fontSize = '10px';
+                    }
+                });
+            }, 1000);
+        }
+    }, 2000);
+});
+
+// Handle page load completion
+window.addEventListener('load', function() {
+    setTimeout(() => {
+        document.getElementById('loadingOverlay').style.display = 'none';
+    }, 500);
+});
+
+// Responsive behavior for filters
+function handleFilterResponsive() {
+    const filterWrapper = document.querySelector('.date-filter-wrapper');
+    const filterContainer = document.querySelector('.date-filter');
+    
+    if (window.innerWidth < 768) {
+        filterContainer.style.flexDirection = 'column';
+        filterContainer.style.alignItems = 'flex-start';
+        filterContainer.style.gap = '10px';
+    } else {
+        filterContainer.style.flexDirection = 'row';
+        filterContainer.style.alignItems = 'center';
+        filterContainer.style.gap = '0.8rem';
+    }
+}
+
+// Initialize responsive behavior
+document.addEventListener('DOMContentLoaded', handleFilterResponsive);
+window.addEventListener('resize', handleFilterResponsive);
+</script>
+
+{% endblock %}

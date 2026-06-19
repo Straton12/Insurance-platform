@@ -1,0 +1,1224 @@
+{% extends "base.html" %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Suspicious Providers Analysis{% endblock %}
+
+{% block extra_head %}
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css">
+<style>
+:root {
+    --primary: #E30613;
+    --primary-dark: #B0000B;
+    --primary-light: #FDEEEF;
+    --accent: #1E3A8A;
+    --accent-dark: #0F1F4D;
+    --accent-light: #F0F4FE;
+    --secondary: #3498db;
+    --success: #27ae60;
+    --warning: #f39c12;
+    --danger: #e74c3c;
+    --light: #f8f9fa;
+    --sidebar-bg: #ffffff;
+    --sidebar-hover-bg: #f5f7ff;
+    --sidebar-border: #e2e8f0;
+    --text-main: #1a202c;
+    --text-muted: #4a5568;
+    --text-light: #f8fafc;
+    --border-radius: 10px;
+    --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    --card-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
+}
+
+body {
+    background: linear-gradient(135deg, #f8fbff 0%, #f0f5ff 100%);
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.9rem;
+}
+
+.container-fluid {
+    max-width: 1400px;
+    padding: 1rem;
+}
+
+.hero-section {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    padding: 1.5rem;
+    border-radius: var(--border-radius);
+    margin-bottom: 1.5rem;
+    box-shadow: var(--box-shadow);
+}
+
+.hero-section h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.hero-section .lead {
+    font-size: 0.9rem;
+    opacity: 0.9;
+    margin: 0.5rem 0 0 0;
+}
+
+.card {
+    border: none;
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    margin-bottom: 1rem;
+    transition: transform 0.2s ease;
+    background: white;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+.card-header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    border: none;
+    padding: 1rem 1.25rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-radius: var(--border-radius) var(--border-radius) 0 0 !important;
+}
+
+.card-body {
+    padding: 1.25rem;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+}
+
+.metric-card {
+    background: white;
+    padding: 1.25rem;
+    border-radius: var(--border-radius);
+    border-left: 4px solid;
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s ease;
+}
+
+.metric-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+}
+
+.metric-card.critical { 
+    border-left-color: var(--primary);
+    background: linear-gradient(135deg, #fff, var(--primary-light));
+}
+.metric-card.warning { 
+    border-left-color: var(--warning);
+    background: linear-gradient(135deg, #fff, #fef9e7);
+}
+.metric-card.success { 
+    border-left-color: var(--success);
+    background: linear-gradient(135deg, #fff, #eafaf1);
+}
+.metric-card.info { 
+    border-left-color: var(--accent);
+    background: linear-gradient(135deg, #fff, var(--accent-light));
+}
+
+.metric-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin-bottom: 0.25rem;
+}
+
+.metric-card.critical .metric-value { color: var(--primary); }
+.metric-card.warning .metric-value { color: var(--warning); }
+.metric-card.success .metric-value { color: var(--success); }
+.metric-card.info .metric-value { color: var(--accent); }
+
+.metric-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.metric-change {
+    font-size: 0.75rem;
+    color: #adb5bd;
+}
+
+/* Tab Navigation Styles */
+.tab-navigation {
+    display: flex;
+    overflow-x: auto;
+    gap: 0;
+    margin-bottom: 2rem;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--sidebar-border);
+    background: linear-gradient(to right, #f8f9fa, #f1f3f5);
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+.tab-navigation::-webkit-scrollbar {
+    display: none;
+}
+
+.tab-item {
+    flex: 0 0 auto;
+    padding: 1.2rem 2rem;
+    background: transparent;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--accent);
+    border-right: 1px solid var(--sidebar-border);
+    font-weight: 600;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    white-space: nowrap;
+}
+
+.tab-item:hover {
+    background: var(--accent-light);
+    color: var(--accent-dark);
+}
+
+.tab-item.active {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    box-shadow: 0 2px 8px rgba(227, 6, 19, 0.2);
+}
+
+.tab-item i {
+    font-size: 1.1rem;
+}
+
+/* Risk Level Badges */
+.badge-high-risk {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+}
+
+.badge-medium-risk {
+    background: linear-gradient(135deg, var(--warning), #e67e22);
+    color: white;
+}
+
+.badge-low-risk {
+    background: linear-gradient(135deg, var(--secondary), #2980b9);
+    color: white;
+}
+
+.badge-clean {
+    background: linear-gradient(135deg, var(--success), #27ae60);
+    color: white;
+}
+
+/* Table Styles */
+.table-container {
+    background: white;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    box-shadow: var(--card-shadow);
+    margin: 1rem 0;
+}
+
+.table {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.table thead {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+}
+
+.table th {
+    border: none;
+    padding: 0.75rem 0.5rem;
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.table td {
+    padding: 0.6rem 0.5rem;
+    border-bottom: 1px solid var(--sidebar-border);
+    vertical-align: middle;
+}
+
+.table tbody tr:hover {
+    background-color: var(--sidebar-hover-bg);
+}
+
+/* Risk indicators */
+.risk-high { 
+    color: var(--primary);
+    font-weight: 700;
+    background: var(--primary-light);
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+}
+.risk-medium { 
+    color: var(--warning);
+    font-weight: 600;
+    background: #fef9e7;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+}
+.risk-low { 
+    color: var(--secondary);
+    font-weight: 600;
+    background: #e8f4fc;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+}
+
+/* Sort controls */
+.sort-controls {
+    display: flex;
+    gap: 1rem;
+    margin: 1.5rem 0;
+    flex-wrap: wrap;
+}
+
+.sort-btn {
+    padding: 0.75rem 1.5rem;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--border-radius);
+    background: white;
+    color: var(--text-main);
+    cursor: pointer;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    box-shadow: var(--box-shadow);
+}
+
+.sort-btn:hover {
+    border-color: var(--primary);
+    transform: translateY(-1px);
+    text-decoration: none;
+    color: var(--text-main);
+}
+
+.sort-btn.active {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    border-color: var(--primary);
+    box-shadow: 0 4px 12px rgba(227, 6, 19, 0.2);
+}
+
+.sort-btn i {
+    font-size: 0.9rem;
+}
+
+/* Form Styles */
+.form-control, .form-select {
+    font-size: 0.9rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--border-radius);
+    transition: all 0.3s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 0.2rem rgba(227, 6, 19, 0.1);
+}
+
+.form-label {
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 0.5rem;
+}
+
+.form-text {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    border: none;
+    padding: 0.75rem 1.5rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+    border-radius: var(--border-radius);
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(227, 6, 19, 0.3);
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+}
+
+.btn-outline-secondary {
+    border: 1px solid var(--sidebar-border);
+    color: var(--text-muted);
+    padding: 0.5rem 1rem;
+    border-radius: var(--border-radius);
+    transition: all 0.3s ease;
+}
+
+.btn-outline-secondary:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--primary-light);
+}
+
+/* Alert Styles */
+.alert {
+    font-size: 0.85rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: var(--border-radius);
+    border: none;
+}
+
+.alert-danger {
+    background: var(--primary-light);
+    color: var(--primary);
+    border-left: 4px solid var(--primary);
+}
+
+.alert-warning {
+    background: #fef9e7;
+    color: var(--warning);
+    border-left: 4px solid var(--warning);
+}
+
+.alert-success {
+    background: #eafaf1;
+    color: var(--success);
+    border-left: 4px solid var(--success);
+}
+
+.alert-info {
+    background: var(--accent-light);
+    color: var(--accent);
+    border-left: 4px solid var(--accent);
+}
+
+.no-data-placeholder {
+    text-align: center;
+    padding: 3rem 2rem;
+    color: var(--text-muted);
+}
+
+.no-data-placeholder i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+    color: var(--primary);
+}
+
+.visualization-container {
+    background: white;
+    border-radius: var(--border-radius);
+    padding: 1.5rem;
+    margin: 1rem 0;
+    box-shadow: var(--card-shadow);
+}
+
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(44, 62, 80, 0.95);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    color: white;
+}
+
+.loading-content {
+    text-align: center;
+    max-width: 400px;
+    padding: 2rem;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    border-radius: var(--border-radius);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.loading-spinner {
+    width: 50px;
+    height: 50px;
+    border: 3px solid rgba(255,255,255,0.3);
+    border-top: 3px solid white;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 1rem;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Risk Distribution */
+.risk-distribution {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.risk-item {
+    padding: 1rem;
+    border-radius: var(--border-radius);
+    text-align: center;
+    background: white;
+    box-shadow: var(--box-shadow);
+}
+
+.risk-high-item { border-top: 4px solid var(--primary); }
+.risk-medium-item { border-top: 4px solid var(--warning); }
+.risk-low-item { border-top: 4px solid var(--secondary); }
+.risk-clean-item { border-top: 4px solid var(--success); }
+
+.risk-count {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+}
+
+.risk-high-item .risk-count { color: var(--primary); }
+.risk-medium-item .risk-count { color: var(--warning); }
+.risk-low-item .risk-count { color: var(--secondary); }
+.risk-clean-item .risk-count { color: var(--success); }
+
+.risk-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+@media (max-width: 768px) {
+    .container-fluid {
+        padding: 0.5rem;
+    }
+    
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .tab-navigation {
+        margin-bottom: 1rem;
+    }
+    
+    .tab-item {
+        padding: 1rem 1.5rem;
+        font-size: 0.85rem;
+    }
+    
+    .tab-item i {
+        font-size: 1rem;
+    }
+    
+    .sort-controls {
+        flex-direction: column;
+    }
+    
+    .sort-btn {
+        justify-content: center;
+    }
+    
+    .table-responsive {
+        font-size: 0.8rem;
+    }
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.provider-details {
+    background: var(--accent-light);
+    border-radius: var(--border-radius);
+    padding: 1rem;
+    margin: 0.5rem 0;
+    border-left: 4px solid var(--accent);
+}
+
+.provider-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.provider-stat {
+    text-align: center;
+    padding: 0.75rem;
+    background: white;
+    border-radius: var(--border-radius);
+    box-shadow: var(--box-shadow);
+}
+
+.provider-stat-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 0.25rem;
+}
+
+.provider-stat-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.rules-breakdown {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.rule-item {
+    background: var(--accent-light);
+    padding: 1rem;
+    border-radius: var(--border-radius);
+    border-left: 4px solid var(--accent);
+}
+
+.rule-name {
+    font-weight: 600;
+    color: var(--accent-dark);
+    display: block;
+    margin-bottom: 0.25rem;
+}
+
+.rule-count {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.filter-note {
+    font-size: 0.8rem;
+    color: #666;
+    margin-top: 5px;
+    padding: 5px 10px;
+    background-color: #f8f9fa;
+    border-radius: 4px;
+    border-left: 3px solid #28a745;
+}
+
+.risk-criteria {
+    font-size: 0.8rem;
+    color: #666;
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 5px;
+    margin: 10px 0;
+}
+
+.risk-criteria ul {
+    margin-bottom: 0;
+    padding-left: 20px;
+}
+
+.risk-criteria li {
+    margin-bottom: 3px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Tab Navigation -->
+<div class="tab-navigation">
+    <a href="{% url 'fraud_rule_based' %}" class="tab-item {% if request.path == '/fraud_rule_based/' %}active{% endif %}">
+        <i class="fas fa-chart-line"></i>
+        Fraud Detection
+    </a>
+
+    <a href="{% url 'minet_suspicious_providers' %}" class="tab-item {% if request.path == '/minet_suspicious_providers/' %}active{% endif %}">
+        <i class="fas fa-user-md"></i>
+        Suspicious Providers
+    </a>
+
+    <a href="{% url 'minet_diagnosis_patterns' %}" class="tab-item {% if request.path == '/minet_diagnosis_patterns/' %}active{% endif %}">
+        <i class="fas fa-stethoscope"></i>
+        Diagnosis Patterns
+    </a>
+
+    <a href="{% url 'minet_monthly_trends' %}" class="tab-item {% if request.path == '/minet_monthly_trends/' %}active{% endif %}">
+        <i class="fas fa-lightbulb"></i>
+        Monthly Trends
+    </a>
+
+    <a href="{% url 'minet_potential_cases' %}" class="tab-item {% if request.path == '/minet_potential_cases/' %}active{% endif %}">
+        <i class="fas fa-search"></i>
+        Potential Cases
+    </a>
+</div>
+
+<div class="container-fluid">
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <h5>Analyzing Suspicious Providers</h5>
+            <p id="loadingMessage">Identifying providers with fraudulent claims...</p>
+            <div class="progress mt-3" style="height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px;">
+                <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 100%"></div>
+            </div>
+        </div>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <strong>Error:</strong> {{ error }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+    
+    {% if warning %}
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i>
+        <strong>Warning:</strong> {{ warning }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    <!-- Header -->
+    <div class="hero-section">
+        <div class="d-flex align-items-center justify-content-between">
+            <div>
+                <h1><i class="fas fa-user-md me-2"></i>Suspicious Providers Analysis</h1>
+                <p class="lead">Analyze healthcare providers based on fraudulent claims detected in the fraud detection system</p>
+            </div>
+            <div class="text-end">
+                <div class="badge bg-light text-dark fs-6">{{ total_fraudulent_claims|default:"0" }} Fraud Cases</div>
+                <button class="btn btn-outline-secondary ms-2" data-bs-toggle="modal" data-bs-target="#helpModal">
+                    <i class="fas fa-question-circle me-1"></i> Help
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Configuration -->
+    <div class="card fade-in">
+        <div class="card-header">
+            <i class="fas fa-cogs me-2"></i>Analysis Configuration
+        </div>
+        <div class="card-body">
+            <form method="post" id="analysisForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="run_analysis">
+                
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="datasetSelect" class="form-label fw-semibold">
+                            <i class="fas fa-database me-1"></i>Select Dataset
+                        </label>
+                        <select class="form-select" id="datasetSelect" name="dataset" required>
+                            <option value="">-- Choose dataset --</option>
+                            {% for dataset in available_datasets %}
+                            <option value="{{ dataset }}" {% if dataset == 'TEST_DATA_GENERATED' %}selected{% endif %}>{{ dataset }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Same datasets as fraud detection. Use TEST_DATA_GENERATED for guaranteed results.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-check-circle me-1"></i>System Status
+                        </label>
+                        <div class="alert alert-success py-2">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-shield-alt me-2"></i>
+                                <div>
+                                    <strong class="d-block">Providers Analysis Ready</strong>
+                                    <small>Analyzes providers from fraudulent claims • Same detection rules</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="risk-criteria">
+                            <strong><i class="fas fa-info-circle me-1"></i>Suspicious Provider Criteria:</strong>
+                            <ul>
+                                <li>Fraud rate ≥ 5%</li>
+                                <li>At least 3 fraudulent claims</li>
+                                <li>Average fraud score ≥ threshold</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 mt-3" id="analyzeBtn">
+                    <i class="fas fa-search me-2"></i> Analyze Suspicious Providers
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {% if analysis_complete %}
+    <!-- Results Section -->
+    <div class="fade-in">
+        <!-- Summary Metrics -->
+        <div class="metrics-grid">
+            <div class="metric-card {% if metrics.total_providers > 0 %}info{% else %}warning{% endif %}">
+                <div class="metric-value">{{ metrics.total_providers }}</div>
+                <div class="metric-label">Total Providers</div>
+                <div class="metric-change">in dataset</div>
+            </div>
+
+            <div class="metric-card {% if metrics.suspicious_providers > 0 %}critical{% else %}success{% endif %}">
+                <div class="metric-value">{{ metrics.suspicious_providers }}</div>
+                <div class="metric-label">Suspicious Providers</div>
+                <div class="metric-change">meeting risk criteria</div>
+            </div>
+
+            <div class="metric-card {% if metrics.avg_fraud_rate > 20 %}critical{% elif metrics.avg_fraud_rate > 10 %}warning{% else %}info{% endif %}">
+                <div class="metric-value">{{ metrics.avg_fraud_rate }}%</div>
+                <div class="metric-label">Average Fraud Rate</div>
+                <div class="metric-change">among suspicious providers</div>
+            </div>
+
+            <div class="metric-card {% if metrics.total_fraud_amount > 1000000 %}critical{% elif metrics.total_fraud_amount > 100000 %}warning{% else %}info{% endif %}">
+                <div class="metric-value">{{ metrics.fraud_amount_formatted }}</div>
+                <div class="metric-label">Fraud Amount</div>
+                <div class="metric-change">from suspicious providers</div>
+            </div>
+        </div>
+
+        {% if risk_distribution %}
+        <!-- Risk Distribution -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-pie me-2"></i>Provider Risk Distribution
+            </div>
+            <div class="card-body">
+                <div class="risk-distribution">
+                    {% for risk, count in risk_distribution.items %}
+                    <div class="risk-item 
+                        {% if risk == 'HIGH_RISK' %}risk-high-item
+                        {% elif risk == 'MEDIUM_RISK' %}risk-medium-item
+                        {% elif risk == 'LOW_RISK' %}risk-low-item
+                        {% else %}risk-clean-item{% endif %}">
+                        <div class="risk-count">{{ count }}</div>
+                        <div class="risk-label">
+                            {% if risk == 'HIGH_RISK' %}High Risk
+                            {% elif risk == 'MEDIUM_RISK' %}Medium Risk
+                            {% elif risk == 'LOW_RISK' %}Low Risk
+                            {% else %}Clean{% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Sort Controls -->
+        <div class="sort-controls">
+            <a href="?sort=fraud_count" class="sort-btn {% if sort_by == 'fraud_count' %}active{% endif %}">
+                <i class="fas fa-sort-amount-down-alt"></i> Sort by Fraud Count
+            </a>
+            <a href="?sort=fraud_rate" class="sort-btn {% if sort_by == 'fraud_rate' %}active{% endif %}">
+                <i class="fas fa-percent"></i> Sort by Fraud Rate
+            </a>
+            <a href="?sort=fraud_amount" class="sort-btn {% if sort_by == 'fraud_amount' %}active{% endif %}">
+                <i class="fas fa-money-bill-wave"></i> Sort by Fraud Amount
+            </a>
+            <a href="?sort=fraud_score" class="sort-btn {% if sort_by == 'fraud_score' %}active{% endif %}">
+                <i class="fas fa-chart-line"></i> Sort by Fraud Score
+            </a>
+            <a href="?sort=total_claims" class="sort-btn {% if sort_by == 'total_claims' %}active{% endif %}">
+                <i class="fas fa-list-ol"></i> Sort by Total Claims
+            </a>
+        </div>
+
+        <!-- Provider Details Table -->
+        <div class="table-container">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-table me-2"></i> Suspicious Providers ({{ provider_data|length }} found)
+                    <span class="badge bg-light text-dark ms-2">
+                        Threshold: {{ threshold }}
+                    </span>
+                </div>
+                <div class="text-muted small">
+                    <div>Showing providers meeting risk criteria</div>
+                    <div>Sorted by: 
+                        {% if sort_by == 'fraud_count' %}Fraud Count
+                        {% elif sort_by == 'fraud_rate' %}Fraud Rate
+                        {% elif sort_by == 'fraud_amount' %}Fraud Amount
+                        {% elif sort_by == 'fraud_score' %}Fraud Score
+                        {% elif sort_by == 'total_claims' %}Total Claims
+                        {% else %}Default{% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="providerTable">
+                    <thead>
+                        <tr>
+                            <th>Provider Name</th>
+                            <th>Total Claims</th>
+                            <th>Fraudulent Claims</th>
+                            <th>Fraud Rate</th>
+                            <th>Total Amount</th>
+                            <th>Fraud Amount</th>
+                            <th>Avg Fraud Score</th>
+                            <th>Risk Level</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for provider in provider_data %}
+                        <tr>
+                            <td>
+                                <strong>{{ provider.provider_name|default:"Unknown Provider" }}</strong>
+                                {% if provider.is_suspicious %}
+                                <i class="fas fa-exclamation-triangle text-danger ms-1" title="Suspicious Provider"></i>
+                                {% endif %}
+                            </td>
+                            <td>{{ provider.total_claims|default:0 }}</td>
+                            <td>
+                                <span class="{% if provider.fraud_count >= 10 %}risk-high{% elif provider.fraud_count >= 5 %}risk-medium{% else %}risk-low{% endif %}">
+                                    {{ provider.fraud_count|default:0 }}
+                                </span>
+                            </td>
+                            <td>
+                                {% with fraud_rate=provider.fraud_rate|default:0 %}
+                                    {% if fraud_rate >= 20 %}
+                                        <span class="risk-high">{{ fraud_rate }}%</span>
+                                    {% elif fraud_rate >= 10 %}
+                                        <span class="risk-medium">{{ fraud_rate }}%</span>
+                                    {% elif fraud_rate >= 5 %}
+                                        <span class="risk-low">{{ fraud_rate }}%</span>
+                                    {% else %}
+                                        <span class="text-muted">{{ fraud_rate }}%</span>
+                                    {% endif %}
+                                {% endwith %}
+                            </td>
+                            <td>KES {{ provider.total_amount|default:0|floatformat:2 }}</td>
+                            <td>
+                                <strong class="{% if provider.fraud_amount > 100000 %}risk-high{% elif provider.fraud_amount > 50000 %}risk-medium{% else %}risk-low{% endif %}">
+                                    KES {{ provider.fraud_amount|default:0|floatformat:2 }}
+                                </strong>
+                            </td>
+                            <td>
+                                {% with score=provider.avg_fraud_score|default:0 %}
+                                    {% if score >= 0.8 %}
+                                        <span class="risk-high">{{ score|floatformat:3 }}</span>
+                                    {% elif score >= 0.6 %}
+                                        <span class="risk-medium">{{ score|floatformat:3 }}</span>
+                                    {% elif score >= 0.3 %}
+                                        <span class="risk-low">{{ score|floatformat:3 }}</span>
+                                    {% else %}
+                                        <span class="text-muted">{{ score|floatformat:3 }}</span>
+                                    {% endif %}
+                                {% endwith %}
+                            </td>
+                            <td>
+                                {% if provider.risk_level == 'HIGH_RISK' %}
+                                    <span class="badge badge-high-risk">High Risk</span>
+                                {% elif provider.risk_level == 'MEDIUM_RISK' %}
+                                    <span class="badge badge-medium-risk">Medium Risk</span>
+                                {% elif provider.risk_level == 'LOW_RISK' %}
+                                    <span class="badge badge-low-risk">Low Risk</span>
+                                {% else %}
+                                    <span class="badge badge-clean">Clean</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" 
+                                        data-bs-toggle="tooltip" 
+                                        title="View provider details"
+                                        onclick="showProviderDetails('{{ provider.provider_name }}', {{ provider.fraud_count }}, {{ provider.fraud_rate }}, '{{ provider.risk_level }}')">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <a href="{% url 'fraud_rule_based' %}?provider={{ provider.provider_name|urlencode }}&show_fraud_only=true" 
+                                   class="btn btn-sm btn-outline-warning"
+                                   data-bs-toggle="tooltip"
+                                   title="View fraudulent claims for this provider">
+                                    <i class="fas fa-search"></i>
+                                </a>
+                                <a href="{% url 'fraud_rule_based' %}?provider={{ provider.provider_name|urlencode }}" 
+                                   class="btn btn-sm btn-outline-info"
+                                   data-bs-toggle="tooltip"
+                                   title="View all claims for this provider">
+                                    <i class="fas fa-list"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center py-4">
+                                <div class="no-data-placeholder">
+                                    <i class="fas fa-user-md"></i>
+                                    <h6 class="text-muted">No Suspicious Providers Found</h6>
+                                    <p class="text-muted mb-0">No providers meet the risk criteria</p>
+                                    <small class="text-muted">Try lowering the threshold or using TEST_DATA_GENERATED</small>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Rule Breakdown -->
+        {% if rule_breakdown %}
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-bar me-2"></i>Fraud Rules Triggered by Top Providers
+            </div>
+            <div class="card-body">
+                <div class="rules-breakdown">
+                    {% for rule, count in rule_breakdown.items %}
+                    <div class="rule-item">
+                        <span class="rule-name">{{ rule }}</span>
+                        <div class="rule-count">{{ count }} times</div>
+                        <small class="text-muted">Triggered by top suspicious providers</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Analysis Summary -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-pie me-2"></i>Analysis Summary
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-info-circle text-primary me-2"></i>Dataset Information</h6>
+                        <ul class="list-unstyled">
+                            <li><strong>Dataset:</strong> {{ dataset_name }}</li>
+                            <li><strong>Threshold:</strong> {{ threshold }}</li>
+                            <li><strong>Analysis Time:</strong> {{ analysis_time }} seconds</li>
+                            <li><strong>Total Fraud Cases:</strong> {{ metrics.total_fraud_cases }}</li>
+                            <li><strong>Total Providers Analyzed:</strong> {{ metrics.total_providers }}</li>
+                        </ul>
+                        
+                        <div class="alert alert-info mt-3">
+                            <i class="fas fa-lightbulb me-2"></i>
+                            <small><strong>Note:</strong> Uses the same fraud detection logic as the Fraud Detection page.</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-lightbulb text-warning me-2"></i>Interpretation</h6>
+                        <p class="small">
+                            This analysis identifies providers with suspicious patterns based on multiple criteria:
+                            <strong>fraud rate ≥ 5%, at least 3 fraudulent claims, and average fraud score ≥ threshold.</strong>
+                            
+                            <div class="mt-2">
+                                <strong>Risk Levels:</strong>
+                                <ul class="small">
+                                    <li><span class="badge badge-high-risk">High Risk</span>: Meets all criteria with high fraud rate</li>
+                                    <li><span class="badge badge-medium-risk">Medium Risk</span>: Meets most criteria</li>
+                                    <li><span class="badge badge-low-risk">Low Risk</span>: Some fraudulent claims but below threshold</li>
+                                    <li><span class="badge badge-clean">Clean</span>: No significant fraud detected</li>
+                                </ul>
+                            </div>
+                        </p>
+                        
+                        <div class="alert alert-warning py-2">
+                            <i class="fas fa-search me-2"></i>
+                            <small>Click the search icon to view only fraudulent claims for a specific provider.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Help Modal -->
+<div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="helpModalLabel">
+                    <i class="fas fa-question-circle me-2"></i>Suspicious Providers Analysis Help
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-target text-primary me-2"></i>Purpose</h6>
+                        <p class="small">Identify healthcare providers with suspicious patterns of fraudulent claims. This analysis uses the same detection rules as the Fraud Detection system to ensure consistency.</p>
+                        
+                        <h6><i class="fas fa-filter text-info me-2"></i>How It Works</h6>
+                        <ul class="small">
+                            <li>Uses the EXACT same fraud detection algorithm</li>
+                            <li>Filters out invalid provider names and dates</li>
+                            <li>Groups claims by provider</li>
+                            <li>Applies risk criteria to identify suspicious providers</li>
+                            <li>Uses consistent threshold settings</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-lightbulb text-success me-2"></i>How to Use</h6>
+                        <ul class="small">
+                            <li>Select the same dataset used in fraud detection</li>
+                            <li>Click "Analyze Suspicious Providers"</li>
+                            <li>Sort results by different criteria</li>
+                            <li>Click eye icon for provider details</li>
+                            <li>Click search icon to view only their fraudulent claims</li>
+                            <li>Click list icon to view all claims from the provider</li>
+                        </ul>
+                        
+                        <h6><i class="fas fa-exclamation-triangle text-danger me-2"></i>Risk Criteria</h6>
+                        <ul class="small">
+                            <li><strong>Fraud Rate:</strong> ≥ 5% of claims are fraudulent</li>
+                            <li><strong>Claim Count:</strong> ≥ 3 fraudulent claims</li>
+                            <li><strong>Score Threshold:</strong> Average fraud score ≥ threshold</li>
+                            <li>Providers meeting all criteria are marked as HIGH RISK</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a href="{% url 'fraud_rule_based' %}" class="btn btn-primary">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Fraud Detection
+                </a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize DataTables
+    if (document.getElementById('providerTable')) {
+        $('#providerTable').DataTable({
+            pageLength: 25,
+            order: [[2, 'desc']], // Sort by fraud count by default
+            dom: '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>rtip',
+            language: {
+                search: "Search providers:",
+                lengthMenu: "Show _MENU_ providers",
+                info: "Showing _START_ to _END_ of _TOTAL_ suspicious providers",
+                infoFiltered: "(filtered from _MAX_ total providers)"
+            }
+        });
+    }
+
+    // Form submission loading state
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const analysisForm = document.getElementById('analysisForm');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingMessage = document.getElementById('loadingMessage');
+    
+    if (analyzeBtn && analysisForm) {
+        analysisForm.addEventListener('submit', function() {
+            const dataset = document.getElementById('datasetSelect').value;
+            analyzeBtn.disabled = true;
+            analyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Analyzing...';
+            
+            if (loadingOverlay) {
+                loadingMessage.textContent = `Analyzing suspicious providers in ${dataset}...`;
+                loadingOverlay.style.display = 'flex';
+            }
+        });
+    }
+
+    // Auto-select test data if no selection
+    const datasetSelect = document.getElementById('datasetSelect');
+    if (datasetSelect && !datasetSelect.value) {
+        const testOption = datasetSelect.querySelector('option[value="TEST_DATA_GENERATED"]');
+        if (testOption) {
+            testOption.selected = true;
+        }
+    }
+
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl)
+    });
+});
+
+function showProviderDetails(providerName, fraudCount, fraudRate, riskLevel) {
+    const riskLevelText = riskLevel === 'HIGH_RISK' ? 'High Risk' : 
+                         riskLevel === 'MEDIUM_RISK' ? 'Medium Risk' :
+                         riskLevel === 'LOW_RISK' ? 'Low Risk' : 'Clean';
+    
+    const details = `
+    <div class="provider-details">
+        <h6><i class="fas fa-hospital me-2"></i>Provider: <strong>${providerName}</strong></h6>
+        <div class="provider-stats">
+            <div class="provider-stat">
+                <div class="provider-stat-value">${fraudCount}</div>
+                <div class="provider-stat-label">Fraudulent Claims</div>
+            </div>
+            <div class="provider-stat">
+                <div class="provider-stat-value">${fraudRate}%</div>
+                <div class="provider-stat-label">Fraud Rate</div>
+            </div>
+            <div class="provider-stat">
+                <div class="provider-stat-value">${riskLevelText}</div>
+                <div class="provider-stat-label">Risk Level</div>
+            </div>
+        </div>
+        
+        <div class="alert alert-warning mt-3">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <strong>Recommendations:</strong>
+            <ul class="mb-0">
+                <li>Review all claims from this provider</li>
+                <li>Check for pattern of fraudulent behavior</li>
+                <li>Consider provider audit if risk is high</li>
+                <li>Monitor future claims closely</li>
+            </ul>
+        </div>
+        
+        <div class="d-flex gap-2 mt-3">
+            <a href="{% url 'fraud_rule_based' %}?provider=${encodeURIComponent(providerName)}&show_fraud_only=true" 
+               class="btn btn-sm btn-warning">
+                <i class="fas fa-search me-1"></i> View Fraudulent Claims
+            </a>
+            <a href="{% url 'fraud_rule_based' %}?provider=${encodeURIComponent(providerName)}" 
+               class="btn btn-sm btn-info">
+                <i class="fas fa-list me-1"></i> View All Claims
+            </a>
+        </div>
+    </div>
+    `;
+    
+    // Use modal instead of alert
+    const modal = new bootstrap.Modal(document.getElementById('providerDetailsModal'));
+    document.getElementById('providerDetailsContent').innerHTML = details;
+    modal.show();
+}
+</script>
+{% endblock %}

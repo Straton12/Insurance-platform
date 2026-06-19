@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Agent Dashboard - {{ block.super }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .metric-card {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 1.5rem;
+        box-shadow: var(--card-shadow);
+        border-left: 4px solid var(--primary);
+    }
+
+    .metric-card.success {
+        border-left-color: var(--success);
+    }
+
+    .metric-card.warning {
+        border-left-color: var(--warning);
+    }
+
+    .metric-card.accent {
+        border-left-color: var(--accent);
+    }
+
+    .metric-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 0.5rem;
+    }
+
+    .metric-label {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .agents-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .agent-card {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 1.5rem;
+        box-shadow: var(--card-shadow);
+        text-align: center;
+        transition: transform 0.3s ease;
+    }
+
+    .agent-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .agent-icon {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        color: var(--primary);
+    }
+
+    .agent-status {
+        display: inline-block;
+        padding: 0.3rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .status-active {
+        background: var(--success);
+        color: white;
+    }
+
+    .status-idle {
+        background: var(--warning);
+        color: white;
+    }
+
+    .status-inactive {
+        background: var(--text-muted);
+        color: white;
+    }
+
+    .activity-log {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 1.5rem;
+        box-shadow: var(--card-shadow);
+        max-height: 400px;
+        overflow-y: auto;
+    }
+
+    .log-entry {
+        padding: 0.8rem 0;
+        border-bottom: 1px solid var(--sidebar-border);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .log-entry:last-child {
+        border-bottom: none;
+    }
+
+    .log-time {
+        color: var(--text-muted);
+        font-size: 0.8rem;
+        min-width: 80px;
+    }
+
+    .log-message {
+        flex: 1;
+    }
+
+    .log-type {
+        padding: 0.2rem 0.6rem;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+
+    .type-info {
+        background: var(--accent-light);
+        color: var(--accent);
+    }
+
+    .type-success {
+        background: #e8f5e8;
+        color: var(--success);
+    }
+
+    .type-warning {
+        background: #fef5e7;
+        color: var(--warning);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <div class="page-header">
+        <h1>Agent Dashboard</h1>
+        <p>Monitor and manage your AI agents in real-time</p>
+    </div>
+
+    <!-- System Metrics -->
+    <div class="dashboard-grid">
+        <div class="metric-card">
+            <div class="metric-value">{{ system_metrics.avg_response_time }}</div>
+            <div class="metric-label">Average Response Time</div>
+        </div>
+        <div class="metric-card success">
+            <div class="metric-value">{{ system_metrics.success_rate }}</div>
+            <div class="metric-label">Success Rate</div>
+        </div>
+        <div class="metric-card accent">
+            <div class="metric-value">{{ system_metrics.active_sessions }}</div>
+            <div class="metric-label">Active Sessions</div>
+        </div>
+        <div class="metric-card warning">
+            <div class="metric-value">{{ system_metrics.models_loaded }}</div>
+            <div class="metric-label">Models Loaded</div>
+        </div>
+    </div>
+
+    <!-- Agent Status -->
+    <h2>Agent Status</h2>
+    <div class="agents-grid">
+        {% for agent_name, agent_data in agents_status.items %}
+        <div class="agent-card">
+            <div class="agent-icon">
+                <i class="fas fa-robot"></i>
+            </div>
+            <h3>{{ agent_name|title }}</h3>
+            <div class="agent-status status-{{ agent_data.status }}">
+                {{ agent_data.status|upper }}
+            </div>
+            <p>Tasks Processed: {{ agent_data.tasks_processed }}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="activity-log">
+        <h3>Recent Activity</h3>
+        <div class="log-entry">
+            <div class="log-time">14:30</div>
+            <div class="log-message">Fraud Detector processed 25 claims</div>
+            <span class="log-type type-success">Success</span>
+        </div>
+        <div class="log-entry">
+            <div class="log-time">14:25</div>
+            <div class="log-message">Claims Analyzer started new batch</div>
+            <span class="log-type type-info">Info</span>
+        </div>
+        <div class="log-entry">
+            <div class="log-time">14:20</div>
+            <div class="log-message">Risk Assessor detected anomaly pattern</div>
+            <span class="log-type type-warning">Warning</span>
+        </div>
+        <div class="log-entry">
+            <div class="log-time">14:15</div>
+            <div class="log-message">System optimization completed</div>
+            <span class="log-type type-success">Success</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-refresh agent status
+    function refreshAgentStatus() {
+        fetch('/update-agent-status/')
+            .then(response => response.json())
+            .then(data => {
+                // Update UI with new status
+                console.log('Agent status updated:', data);
+            });
+    }
+
+    // Refresh every 30 seconds
+    setInterval(refreshAgentStatus, 30000);
+</script>
+{% endblock %}

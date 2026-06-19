@@ -1,0 +1,1367 @@
+{% extends "base.html" %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Monthly Fraud Trends - Safaricom Portal{% endblock %}
+
+{% block extra_head %}
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css">
+<style>
+:root {
+    --primary: #E30613;
+    --primary-dark: #B0000B;
+    --primary-light: #FDEEEF;
+    --accent: #1E3A8A;
+    --accent-dark: #0F1F4D;
+    --accent-light: #F0F4FE;
+    --secondary: #3498db;
+    --success: #27ae60;
+    --warning: #f39c12;
+    --danger: #e74c3c;
+    --light: #f8f9fa;
+    --sidebar-bg: #ffffff;
+    --sidebar-hover-bg: #f5f7ff;
+    --sidebar-border: #e2e8f0;
+    --text-main: #1a202c;
+    --text-muted: #4a5568;
+    --text-light: #f8fafc;
+    --border-radius: 10px;
+    --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    --card-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
+}
+
+body {
+    background: linear-gradient(135deg, #f8fbff 0%, #f0f5ff 100%);
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.9rem;
+}
+
+.container-fluid {
+    max-width: 1400px;
+    padding: 1rem;
+}
+
+.hero-section {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    padding: 1.5rem;
+    border-radius: var(--border-radius);
+    margin-bottom: 1.5rem;
+    box-shadow: var(--box-shadow);
+}
+
+.hero-section h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.hero-section .lead {
+    font-size: 0.9rem;
+    opacity: 0.9;
+    margin: 0.5rem 0 0 0;
+}
+
+.card {
+    border: none;
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    margin-bottom: 1rem;
+    transition: transform 0.2s ease;
+    background: white;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+.card-header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    border: none;
+    padding: 1rem 1.25rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-radius: var(--border-radius) var(--border-radius) 0 0 !important;
+}
+
+.card-body {
+    padding: 1.25rem;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+}
+
+.metric-card {
+    background: white;
+    padding: 1.25rem;
+    border-radius: var(--border-radius);
+    border-left: 4px solid;
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s ease;
+}
+
+.metric-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+}
+
+.metric-card.critical { 
+    border-left-color: var(--primary);
+    background: linear-gradient(135deg, #fff, var(--primary-light));
+}
+.metric-card.warning { 
+    border-left-color: var(--warning);
+    background: linear-gradient(135deg, #fff, #fef9e7);
+}
+.metric-card.success { 
+    border-left-color: var(--success);
+    background: linear-gradient(135deg, #fff, #eafaf1);
+}
+.metric-card.info { 
+    border-left-color: var(--accent);
+    background: linear-gradient(135deg, #fff, var(--accent-light));
+}
+
+.metric-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin-bottom: 0.25rem;
+}
+
+.metric-card.critical .metric-value { color: var(--primary); }
+.metric-card.warning .metric-value { color: var(--warning); }
+.metric-card.success .metric-value { color: var(--success); }
+.metric-card.info .metric-value { color: var(--accent); }
+
+.metric-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.metric-change {
+    font-size: 0.75rem;
+    color: #adb5bd;
+}
+
+/* Tab Navigation Styles */
+.tab-navigation {
+    display: flex;
+    overflow-x: auto;
+    gap: 0;
+    margin-bottom: 2rem;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--sidebar-border);
+    background: linear-gradient(to right, #f8f9fa, #f1f3f5);
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+.tab-navigation::-webkit-scrollbar {
+    display: none;
+}
+
+.tab-item {
+    flex: 0 0 auto;
+    padding: 1.2rem 2rem;
+    background: transparent;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--accent);
+    border-right: 1px solid var(--sidebar-border);
+    font-weight: 600;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    white-space: nowrap;
+}
+
+.tab-item:hover {
+    background: var(--accent-light);
+    color: var(--accent-dark);
+}
+
+.tab-item.active {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    box-shadow: 0 2px 8px rgba(227, 6, 19, 0.2);
+}
+
+.tab-item i {
+    font-size: 1.1rem;
+}
+
+.tab-item:last-child {
+    border-right: none;
+    border-radius: 0 var(--border-radius) 0 0;
+}
+
+.tab-item:first-child {
+    border-radius: var(--border-radius) 0 0 0;
+}
+
+/* Chart containers */
+.chart-container {
+    margin-bottom: 2rem;
+    min-height: 400px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.chart-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+/* Table styles */
+.table-container {
+    background: white;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    box-shadow: var(--card-shadow);
+    margin: 1rem 0;
+}
+
+.table {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.table thead {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+}
+
+.table th {
+    border: none;
+    padding: 0.75rem 0.5rem;
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.table td {
+    padding: 0.6rem 0.5rem;
+    border-bottom: 1px solid var(--sidebar-border);
+    vertical-align: middle;
+}
+
+.table tbody tr:hover {
+    background-color: var(--sidebar-hover-bg);
+}
+
+/* Form Styles */
+.form-control, .form-select {
+    font-size: 0.9rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--border-radius);
+    transition: all 0.3s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 0.2rem rgba(227, 6, 19, 0.1);
+}
+
+.form-label {
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 0.5rem;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    border: none;
+    padding: 0.75rem 1.5rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+    border-radius: var(--border-radius);
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(227, 6, 19, 0.3);
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+}
+
+.btn-outline-secondary {
+    border: 1px solid var(--sidebar-border);
+    color: var(--text-muted);
+    padding: 0.5rem 1rem;
+    font-size: 0.85rem;
+    border-radius: var(--border-radius);
+    transition: all 0.3s ease;
+}
+
+.btn-outline-secondary:hover {
+    background: var(--accent-light);
+    color: var(--accent);
+    border-color: var(--accent);
+    transform: translateY(-1px);
+}
+
+.alert {
+    font-size: 0.85rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: var(--border-radius);
+    border: none;
+}
+
+.alert-danger {
+    background: var(--primary-light);
+    color: var(--primary);
+    border-left: 4px solid var(--primary);
+}
+
+.alert-warning {
+    background: #fef9e7;
+    color: var(--warning);
+    border-left: 4px solid var(--warning);
+}
+
+.alert-success {
+    background: #eafaf1;
+    color: var(--success);
+    border-left: 4px solid var(--success);
+}
+
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(44, 62, 80, 0.95);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    color: white;
+}
+
+.loading-content {
+    text-align: center;
+    max-width: 400px;
+    padding: 2rem;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    border-radius: var(--border-radius);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.loading-spinner {
+    width: 50px;
+    height: 50px;
+    border: 3px solid rgba(255,255,255,0.3);
+    border-top: 3px solid white;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 1rem;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.no-data-placeholder {
+    text-align: center;
+    padding: 3rem 2rem;
+    color: var(--text-muted);
+    width: 100%;
+}
+
+.no-data-placeholder i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+    color: var(--primary);
+}
+
+.data-quality-alert {
+    border-left: 4px solid var(--warning);
+    background: #fffbf0;
+}
+
+.badge {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.25rem 0.5rem;
+}
+
+.badge.bg-danger {
+    background: var(--primary) !important;
+}
+
+.badge.bg-warning {
+    background: var(--warning) !important;
+}
+
+.badge.bg-success {
+    background: var(--success) !important;
+}
+
+.pagination-container {
+    display: flex;
+    justify-content: center;
+    margin: 1rem 0;
+}
+
+.page-link {
+    border: 1px solid var(--sidebar-border);
+    color: var(--primary);
+    padding: 0.5rem 0.75rem;
+    margin: 0 0.1rem;
+    border-radius: 5px;
+    font-size: 0.8rem;
+    transition: all 0.2s ease;
+}
+
+.page-link:hover {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
+
+.page-item.active .page-link {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+}
+
+.form-text {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin-top: 0.25rem;
+}
+
+.search-box {
+    position: relative;
+    max-width: 250px;
+}
+
+.search-box input {
+    padding-left: 2.5rem;
+    border-radius: 20px;
+    border: 1px solid var(--sidebar-border);
+    font-size: 0.85rem;
+    transition: all 0.3s ease;
+}
+
+.search-box input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 0.2rem rgba(227, 6, 19, 0.1);
+}
+
+.search-box i {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+}
+
+.modal-content {
+    border-radius: var(--border-radius);
+    border: none;
+    box-shadow: var(--card-shadow);
+}
+
+.modal-header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+.modal-title {
+    font-weight: 600;
+}
+
+.btn-secondary {
+    background: var(--accent);
+    border: none;
+    padding: 0.5rem 1rem;
+    font-size: 0.85rem;
+    border-radius: var(--border-radius);
+    transition: all 0.3s ease;
+}
+
+.btn-secondary:hover {
+    background: var(--accent-dark);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(30, 58, 138, 0.3);
+}
+
+/* Animation for data refresh */
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+.pulse {
+    animation: pulse 0.5s ease-in-out;
+}
+
+/* Custom scrollbar for charts */
+.chart-container::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.chart-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+.chart-container::-webkit-scrollbar-thumb {
+    background: var(--primary);
+    border-radius: 3px;
+}
+
+.chart-container::-webkit-scrollbar-thumb:hover {
+    background: var(--primary-dark);
+}
+
+/* Responsive adjustments */
+@media (max-width: 992px) {
+    .chart-row {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    
+    .container-fluid {
+        padding: 0.75rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .container-fluid {
+        padding: 0.5rem;
+    }
+    
+    .metrics-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+    
+    .tab-navigation {
+        margin-bottom: 1rem;
+        border-radius: var(--border-radius);
+        overflow: hidden;
+    }
+    
+    .tab-item {
+        padding: 1rem 1.5rem;
+        font-size: 0.85rem;
+        flex: 1;
+        justify-content: center;
+    }
+    
+    .tab-item i {
+        font-size: 1rem;
+    }
+    
+    .hero-section {
+        padding: 1rem;
+    }
+    
+    .hero-section h1 {
+        font-size: 1.25rem;
+    }
+    
+    .hero-section .lead {
+        font-size: 0.8rem;
+    }
+    
+    .card-header {
+        padding: 0.75rem 1rem;
+    }
+    
+    .card-body {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .tab-item {
+        padding: 0.75rem 1rem;
+        font-size: 0.8rem;
+    }
+    
+    .tab-item i {
+        font-size: 0.9rem;
+    }
+    
+    .btn-primary, .btn-outline-secondary {
+        padding: 0.5rem 1rem;
+        font-size: 0.85rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Tab Navigation -->
+<div class="tab-navigation">
+    <a href="{% url 'fraud_rule_based' %}" class="tab-item {% if request.path == '/fraud_rule_based/' %}active{% endif %}">
+        <i class="fas fa-chart-line"></i>
+        Fraud Detection
+    </a>
+
+    <a href="{% url 'minet_suspicious_providers' %}" class="tab-item {% if request.path == '/minet_suspicious_providers/' %}active{% endif %}">
+        <i class="fas fa-user-md"></i>
+        Suspicious Providers
+    </a>
+
+    <a href="{% url 'minet_diagnosis_patterns' %}" class="tab-item {% if request.path == '/minet_diagnosis_patterns/' %}active{% endif %}">
+        <i class="fas fa-stethoscope"></i>
+        Diagnosis Patterns
+    </a>
+
+    <a href="{% url 'minet_monthly_trends' %}" class="tab-item {% if request.path == '/minet_monthly_trends/' %}active{% endif %}">
+        <i class="fas fa-lightbulb"></i>
+        Monthly Trends
+    </a>
+
+    <a href="{% url 'minet_potential_cases' %}" class="tab-item {% if request.path == '/minet_potential_cases/' %}active{% endif %}">
+        <i class="fas fa-search"></i>
+        Potential Cases
+    </a>
+</div>
+
+<div class="container-fluid">
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <h5>Analyzing Monthly Trends</h5>
+            <p id="loadingMessage">Processing dataset and generating visualizations...</p>
+            <div class="progress mt-3" style="height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px;">
+                <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 100%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert container -->
+    <div class="alert-container fade-in">
+        {% if error %}
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            {{ error }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Header Section -->
+    <div class="hero-section fade-in">
+        <div class="d-flex align-items-center justify-content-between">
+            <div>
+                <h1><i class="fas fa-lightbulb me-2"></i>Monthly Fraud Trends Analysis</h1>
+                <p class="lead">Identify patterns and seasonal fraud trends across different datasets</p>
+            </div>
+            <div class="text-end">
+                <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#helpModal">
+                    <i class="fas fa-question-circle me-1"></i> Help Guide
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dataset Selection Card -->
+    <div class="card fade-in">
+        <div class="card-header">
+            <i class="fas fa-database me-2"></i>Dataset Selection & Configuration
+        </div>
+        <div class="card-body">
+            <form method="post" id="analysisForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="run_analysis">
+                
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label for="datasetSelect" class="form-label fw-semibold">
+                            <i class="fas fa-database me-1"></i>Select Analysis Dataset
+                        </label>
+                        <select class="form-select" id="datasetSelect" name="dataset" required>
+                            <option value="">-- Choose a dataset for analysis --</option>
+                            {% for dataset in available_datasets %}
+                            <option value="{{ dataset }}" {% if dataset_name == dataset %}selected{% endif %}>{{ dataset }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Choose from available datasets to analyze monthly fraud patterns</div>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100" id="analyzeBtn">
+                            <i class="fas fa-chart-line me-2"></i> Analyze Monthly Trends
+                        </button>
+                    </div>
+                </div>
+                
+                {% if available_datasets %}
+                <div class="mt-3">
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        {{ available_datasets|length }} dataset{% if available_datasets|length > 1 %}s{% endif %} available for analysis
+                    </small>
+                </div>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    {% if analysis_complete %}
+    <!-- Results Section -->
+    <div class="fade-in">
+        <!-- Summary Metrics -->
+        <div class="metrics-grid">
+            <div class="metric-card critical">
+                <div class="metric-value">{{ metrics.total_claims }}</div>
+                <div class="metric-label">Total Claims Analyzed</div>
+                <div class="metric-change">Dataset: {{ dataset_name }}</div>
+            </div>
+            
+            <div class="metric-card warning">
+                <div class="metric-value">{{ metrics.total_fraud }}</div>
+                <div class="metric-label">Total Fraud Cases</div>
+                <div class="metric-change">Across all months</div>
+            </div>
+            
+            <div class="metric-card info">
+                <div class="metric-value">{{ metrics.fraud_rate }}%</div>
+                <div class="metric-label">Overall Fraud Rate</div>
+                <div class="metric-change">Detection efficiency</div>
+            </div>
+            
+            <div class="metric-card success">
+                <div class="metric-value">{{ metrics.analysis_period }}</div>
+                <div class="metric-label">Analysis Period</div>
+                <div class="metric-change">Months analyzed</div>
+            </div>
+        </div>
+
+        <!-- Visualizations Section -->
+        <div class="chart-row">
+            <!-- Monthly Trends Chart -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <i class="fas fa-line-chart me-2"></i>Monthly Fraud Trends
+                        <span class="badge bg-light text-dark ms-2">{{ dataset_name }}</span>
+                    </div>
+                    <div class="text-white small">
+                        <i class="fas fa-calendar-alt me-1"></i>
+                        Time Series Analysis
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if visualizations.trends %}
+                        <div class="chart-container">
+                            {{ visualizations.trends|safe }}
+                        </div>
+                    {% else %}
+                        <div class="no-data-placeholder">
+                            <i class="fas fa-chart-line"></i>
+                            <h6 class="text-muted">Trend Data Unavailable</h6>
+                            <p class="text-muted mb-0">Select a different dataset or check data quality</p>
+                            <small class="text-warning mt-2">
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                No visualization data generated
+                            </small>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Monthly Comparison Chart -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <i class="fas fa-bar-chart me-2"></i>Monthly Fraud Comparison
+                        <span class="badge bg-light text-dark ms-2">{{ dataset_name }}</span>
+                    </div>
+                    <div class="text-white small">
+                        <i class="fas fa-balance-scale me-1"></i>
+                        Comparative Analysis
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if visualizations.bar_chart %}
+                        <div class="chart-container">
+                            {{ visualizations.bar_chart|safe }}
+                        </div>
+                    {% else %}
+                        <div class="no-data-placeholder">
+                            <i class="fas fa-chart-bar"></i>
+                            <h6 class="text-muted">Comparison Data Unavailable</h6>
+                            <p class="text-muted mb-0">Select a different dataset or check data quality</p>
+                            <small class="text-warning mt-2">
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                No comparison data generated
+                            </small>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Monthly Data Table -->
+        <div class="table-container fade-in">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-table me-2"></i> Monthly Fraud Data Analysis
+                    <span class="badge bg-light text-dark ms-2">
+                        {{ trend_data|length }} month{% if trend_data|length != 1 %}s{% endif %} analyzed
+                    </span>
+                </div>
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="monthSearch" class="form-control form-control-sm" placeholder="Search months...">
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 trend-table">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Year</th>
+                            <th>Month Name</th>
+                            <th>Fraud Cases</th>
+                            <th>Risk Level</th>
+                            <th>Analysis</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in trend_data %}
+                        <tr>
+                            <td>
+                                <strong>{{ row.date|date:"Y-m" }}</strong>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">{{ row.date|date:"Y" }}</span>
+                            </td>
+                            <td>{{ row.date|date:"F" }}</td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <span class="badge {% if row.fraud_flag >= 5 %}bg-danger
+                                                   {% elif row.fraud_flag >= 2 %}bg-warning
+                                                   {% else %}bg-success{% endif %} me-2">
+                                        {{ row.fraud_flag }}
+                                    </span>
+                                    <small class="text-muted">cases</small>
+                                </div>
+                            </td>
+                            <td>
+                                {% if row.fraud_flag >= 5 %}
+                                <span class="badge bg-danger">
+                                    <i class="fas fa-exclamation-triangle me-1"></i> High Risk
+                                </span>
+                                {% elif row.fraud_flag >= 2 %}
+                                <span class="badge bg-warning">
+                                    <i class="fas fa-exclamation-circle me-1"></i> Medium Risk
+                                </span>
+                                {% else %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check-circle me-1"></i> Low Risk
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small class="text-muted">
+                                    {% if row.fraud_flag >= 5 %}
+                                    <i class="fas fa-fire text-danger me-1"></i> Peak fraud activity
+                                    {% elif row.fraud_flag >= 2 %}
+                                    <i class="fas fa-chart-line text-warning me-1"></i> Moderate activity
+                                    {% else %}
+                                    <i class="fas fa-check text-success me-1"></i> Normal activity
+                                    {% endif %}
+                                </small>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4">
+                                <div class="no-data-placeholder">
+                                    <i class="fas fa-database"></i>
+                                    <h6 class="text-muted">No Trend Data Available</h6>
+                                    <p class="text-muted mb-0">Run analysis on a dataset to view monthly trends</p>
+                                    <small class="text-warning mt-2">
+                                        <i class="fas fa-lightbulb me-1"></i>
+                                        Select a dataset and click "Analyze Monthly Trends"
+                                    </small>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if trend_data|length > 10 %}
+            <div class="card-footer bg-light py-2">
+                <div class="pagination-container">
+                    <nav>
+                        <ul class="pagination mb-0">
+                            <li class="page-item disabled">
+                                <span class="page-link">Showing {{ trend_data|length }} months</span>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Quick Actions & Export -->
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-bolt me-2"></i> Quick Actions
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-warning" onclick="exportTrendData()">
+                                <i class="fas fa-file-export me-2"></i> Export Trend Report
+                            </button>
+                            <button type="button" class="btn btn-info" onclick="runNewAnalysis()">
+                                <i class="fas fa-sync-alt me-2"></i> Analyze New Dataset
+                            </button>
+                            <a href="{% url 'minet_suspicious_providers' %}" class="btn btn-primary">
+                                <i class="fas fa-chart-area me-2"></i> View Suspicious Providers
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-pie me-2"></i> Analysis Summary
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <div class="fw-bold text-primary fs-4">{{ metrics.total_fraud }}</div>
+                                <small class="text-muted">Total Fraud Cases</small>
+                            </div>
+                            <div class="col-6">
+                                <div class="fw-bold text-success fs-4">{{ metrics.analysis_period }}</div>
+                                <small class="text-muted">Months Analyzed</small>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <div class="progress" style="height: 8px; border-radius: 4px;">
+                                {% if metrics.total_claims > 0 %}
+                                    <div class="progress-bar bg-danger" style="width: {% widthratio metrics.total_fraud metrics.total_claims 100 %}%"></div>
+                                    <div class="progress-bar bg-success" style="width: {% widthratio metrics.total_claims|subtract:metrics.total_fraud metrics.total_claims 100 %}%"></div>
+                                {% endif %}
+                            </div>
+                            <div class="mt-2">
+                                <small class="text-muted d-block">
+                                    <i class="fas fa-database me-1"></i>
+                                    Dataset: <strong>{{ dataset_name }}</strong>
+                                </small>
+                                <small class="text-muted d-block mt-1">
+                                    <i class="fas fa-percentage me-1"></i>
+                                    Fraud Rate: <strong>{{ metrics.fraud_rate }}%</strong>
+                                </small>
+                                <small class="text-muted d-block mt-1">
+                                    <i class="fas fa-calendar-alt me-1"></i>
+                                    Period: <strong>{{ trend_data|first|default:"N/A"|date:"Y-m" }} to {{ trend_data|last|default:"N/A"|date:"Y-m" }}</strong>
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Help Modal -->
+<div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="helpModalLabel">
+                    <i class="fas fa-question-circle me-2"></i>Monthly Trends Analysis Guide
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="alert alert-info mb-3">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Purpose:</strong> Analyze monthly fraud patterns to identify trends
+                        </div>
+                        
+                        <h6 class="fw-semibold mb-3">How to Use:</h6>
+                        <ol class="mb-3">
+                            <li><strong>Select a dataset</strong> from the dropdown menu</li>
+                            <li><strong>Click "Analyze Monthly Trends"</strong> to process the data</li>
+                            <li><strong>Review the visualizations</strong> for patterns and spikes</li>
+                            <li><strong>Check the data table</strong> for detailed monthly breakdowns</li>
+                            <li><strong>Export the report</strong> for further analysis</li>
+                        </ol>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="alert alert-warning">
+                            <i class="fas fa-lightbulb me-2"></i>
+                            <strong>Pro Tips:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>Look for seasonal patterns in fraud activity</li>
+                                <li>Identify months with unusually high fraud rates</li>
+                                <li>Compare trends across different datasets</li>
+                                <li>Use the risk level indicators for quick assessment</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="mt-3">
+                            <h6 class="fw-semibold">Risk Level Indicators:</h6>
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                <span class="badge bg-danger">High Risk</span>
+                                <span class="badge bg-warning">Medium Risk</span>
+                                <span class="badge bg-success">Low Risk</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="alert alert-success mt-3">
+                    <i class="fas fa-chart-line me-2"></i>
+                    <strong>Analysis Benefits:</strong> This tool helps identify seasonal patterns, spikes in fraud activity, and long-term trends to improve fraud detection strategies.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close Guide</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize DataTables with enhanced configuration
+    $('.trend-table').DataTable({
+        pageLength: 12,
+        order: [[0, 'desc']],
+        dom: 'lftip',
+        language: {
+            search: "Search months:",
+            lengthMenu: "Show _MENU_ months per page",
+            info: "Showing _START_ to _END_ of _TOTAL_ months",
+            paginate: {
+                previous: '<i class="fas fa-chevron-left"></i>',
+                next: '<i class="fas fa-chevron-right"></i>'
+            }
+        },
+        initComplete: function() {
+            // Add custom class to DataTables elements
+            $('.dataTables_length select').addClass('form-select form-select-sm');
+            $('.dataTables_filter input').addClass('form-control form-control-sm');
+        }
+    });
+
+    // Form submission loading state
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const analysisForm = document.getElementById('analysisForm');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingMessage = document.getElementById('loadingMessage');
+    
+    if (analyzeBtn && analysisForm) {
+        analysisForm.addEventListener('submit', function() {
+            const dataset = document.getElementById('datasetSelect').value;
+            if (!dataset) {
+                showNotification('warning', 'Please select a dataset first');
+                return false;
+            }
+            
+            analyzeBtn.disabled = true;
+            analyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Processing...';
+            analyzeBtn.classList.add('pulse');
+            
+            if (loadingOverlay) {
+                loadingMessage.textContent = `Analyzing ${dataset} for monthly fraud trends...`;
+                loadingOverlay.style.display = 'flex';
+            }
+            
+            return true;
+        });
+    }
+
+    // Search functionality for months
+    const monthSearch = document.getElementById('monthSearch');
+    if (monthSearch) {
+        monthSearch.addEventListener('keyup', function() {
+            const filter = this.value.toLowerCase();
+            const rows = document.querySelectorAll('.trend-table tbody tr');
+            let visibleCount = 0;
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                if (text.includes(filter)) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+            
+            // Show message if no results
+            const noResultsRow = document.querySelector('.trend-table tbody tr:first-child');
+            if (visibleCount === 0 && noResultsRow) {
+                if (!noResultsRow.querySelector('.no-data-placeholder')) {
+                    noResultsRow.innerHTML = `
+                        <td colspan="6" class="text-center py-4">
+                            <div class="no-data-placeholder">
+                                <i class="fas fa-search"></i>
+                                <h6 class="text-muted">No Matching Months Found</h6>
+                                <p class="text-muted mb-0">Try a different search term</p>
+                            </div>
+                        </td>
+                    `;
+                    noResultsRow.style.display = '';
+                }
+            }
+        });
+    }
+
+    // Auto-select test data if no dataset selected and it's available
+    const datasetSelect = document.getElementById('datasetSelect');
+    if (datasetSelect && !datasetSelect.value) {
+        const testOption = datasetSelect.querySelector('option[value*="TEST"]');
+        if (testOption) {
+            testOption.selected = true;
+        }
+    }
+
+    // Add animation to metric cards on load
+    const metricCards = document.querySelectorAll('.metric-card');
+    metricCards.forEach((card, index) => {
+        card.style.animationDelay = `${index * 0.1}s`;
+        card.classList.add('fade-in');
+    });
+
+    // Enhance tab navigation interactions
+    const tabItems = document.querySelectorAll('.tab-item');
+    tabItems.forEach(tab => {
+        tab.addEventListener('click', function(e) {
+            if (this.getAttribute('href') === '#') {
+                e.preventDefault();
+                showNotification('info', 'This feature is coming soon!');
+            }
+        });
+    });
+
+    // Add hover effects to table rows
+    const tableRows = document.querySelectorAll('.trend-table tbody tr');
+    tableRows.forEach(row => {
+        row.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateX(4px)';
+            this.style.transition = 'transform 0.2s ease';
+        });
+        
+        row.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateX(0)';
+        });
+    });
+
+    // Initialize tooltips if any
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+
+// Export trend data function
+function exportTrendData() {
+    if (!confirm('Export monthly trend data to CSV format?')) {
+        return;
+    }
+    
+    // Create a form to submit for export
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = '';
+    
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const csrfInput = document.createElement('input');
+    csrfInput.type = 'hidden';
+    csrfInput.name = 'csrfmiddlewaretoken';
+    csrfInput.value = csrfToken;
+    form.appendChild(csrfInput);
+    
+    const actionInput = document.createElement('input');
+    actionInput.type = 'hidden';
+    actionInput.name = 'action';
+    actionInput.value = 'export_data';
+    form.appendChild(actionInput);
+    
+    document.body.appendChild(form);
+    form.submit();
+    
+    showNotification('success', 'Exporting trend data...');
+}
+
+// Run new analysis function
+function runNewAnalysis() {
+    // Reset the form and show configuration
+    const analysisForm = document.getElementById('analysisForm');
+    if (analysisForm) {
+        analysisForm.reset();
+        
+        // Scroll to the configuration section
+        const datasetCard = document.querySelector('.card');
+        if (datasetCard) {
+            datasetCard.scrollIntoView({ 
+                behavior: 'smooth',
+                block: 'start'
+            });
+            
+            // Add pulse animation to draw attention
+            datasetCard.classList.add('pulse');
+            setTimeout(() => {
+                datasetCard.classList.remove('pulse');
+            }, 1000);
+        }
+        
+        showNotification('info', 'Configuration reset. Select a dataset and run analysis again.');
+    }
+}
+
+// Enhanced notification function
+function showNotification(type, message, duration = 5000) {
+    // Remove any existing notifications
+    const existingNotifications = document.querySelectorAll('.custom-notification');
+    existingNotifications.forEach(notification => notification.remove());
+    
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type} alert-dismissible fade show custom-notification position-fixed`;
+    notification.style.cssText = `
+        top: 20px; 
+        right: 20px; 
+        z-index: 10000; 
+        min-width: 300px;
+        max-width: 400px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        animation: slideIn 0.3s ease-out;
+    `;
+    
+    // Add keyframe for slide-in animation
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    `;
+    document.head.appendChild(style);
+    
+    const icons = {
+        'success': 'check-circle',
+        'error': 'exclamation-triangle',
+        'warning': 'exclamation-circle',
+        'info': 'info-circle'
+    };
+    
+    notification.innerHTML = `
+        <i class="fas fa-${icons[type] || 'info-circle'} me-2"></i>
+        <strong>${type.charAt(0).toUpperCase() + type.slice(1)}:</strong> ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    // Auto remove after duration
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.style.animation = 'slideOut 0.3s ease-in forwards';
+            
+            // Add slide-out animation
+            const slideOutStyle = document.createElement('style');
+            slideOutStyle.textContent = `
+                @keyframes slideOut {
+                    from { transform: translateX(0); opacity: 1; }
+                    to { transform: translateX(100%); opacity: 0; }
+                }
+            `;
+            document.head.appendChild(slideOutStyle);
+            
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 300);
+        }
+    }, duration);
+}
+
+// Handle chart container resize on window resize
+let resizeTimeout;
+window.addEventListener('resize', function() {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(function() {
+        // Trigger a custom event for charts to redraw
+        window.dispatchEvent(new Event('chartResize'));
+    }, 250);
+});
+
+// Add keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    // Ctrl/Cmd + F for search
+    if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault();
+        const searchInput = document.getElementById('monthSearch');
+        if (searchInput) {
+            searchInput.focus();
+            searchInput.select();
+        }
+    }
+    
+    // Escape to clear search
+    if (e.key === 'Escape') {
+        const searchInput = document.getElementById('monthSearch');
+        if (searchInput && searchInput.value) {
+            searchInput.value = '';
+            searchInput.dispatchEvent(new Event('keyup'));
+        }
+    }
+});
+</script>
+{% endblock %}
